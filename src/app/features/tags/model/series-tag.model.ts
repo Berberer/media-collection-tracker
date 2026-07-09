@@ -21,7 +21,6 @@ export class SeriesTagModel extends HashedTextColors<SeriesTagModel> {
   clone(): SeriesTagModel {
     const clone = new SeriesTagModel({ ...this });
     clone.backgroundColorHex = this.backgroundColorHex;
-    clone.textColorHex = this.textColorHex;
     return clone;
   }
 }

@@ -8,7 +8,7 @@
     [ngStyle]="{
       'background-color': tag().backgroundColorHex,
       'border-color': tag().backgroundColorHex,
-      color: tag().textColorHex,
+      color: 'contrast-color(' + tag().backgroundColorHex + ')',
       height: 'unset',
     }"
   >

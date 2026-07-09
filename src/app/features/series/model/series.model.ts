@@ -52,7 +52,7 @@ export class SeriesModel extends HashedTextColors<SeriesModel> {
       ...overrides,
       seriesTags: overrides.seriesTags ?? original.seriesTags.map((t) => t.clone()),
     });
-    model.setColors(original);
+    model.setBackgroundColor(original);
     return model;
   }
 

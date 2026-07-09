@@ -1043,7 +1043,7 @@ describe('SeriesState', () => {
       expect(state.currentSeries?.highestVolumeNumber).toBe(0);
     });
 
-    it('should preserve backgroundColorHex and textColorHex when updating highestVolumeNumber', async () => {
+    it('should preserve backgroundColorHex when updating highestVolumeNumber', async () => {
       const seriesWithColors = new SeriesModel({
         id: '1',
         name: 'Colored Series',
@@ -1054,7 +1054,7 @@ describe('SeriesState', () => {
         abbreviation: 'CS',
         singleVolume: false,
       });
-      seriesWithColors.setColors({ backgroundColorHex: '#FF0000', textColorHex: '#FFFFFF' });
+      seriesWithColors.setBackgroundColor({ backgroundColorHex: '#FF0000' });
 
       getAllSeriesUseCase.execute.mockResolvedValueOnce([seriesWithColors]);
       getIncompleteSeriesUseCase.execute.mockResolvedValueOnce([seriesWithColors]);
@@ -1083,9 +1083,7 @@ describe('SeriesState', () => {
 
       const state = store.selectSnapshot(SeriesStateSelectors.stateModel);
       expect(state.series[0].backgroundColorHex).toBe('#FF0000');
-      expect(state.series[0].textColorHex).toBe('#FFFFFF');
       expect(state.incompleteSeries[0].backgroundColorHex).toBe('#FF0000');
-      expect(state.incompleteSeries[0].textColorHex).toBe('#FFFFFF');
       expect(state.orphanedSeries).toEqual([]);
     });
   });

@@ -11,7 +11,7 @@
     [ngStyle]="{
       'background-color': series().backgroundColorHex,
       'border-color': series().backgroundColorHex,
-      color: series().textColorHex,
+      color: 'contrast-color(' + series().backgroundColorHex + ')',
       height: 'unset',
     }"
     (click)="viewDetails.emit()"

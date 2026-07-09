@@ -17,7 +17,7 @@
               class="w-12 h-12 rounded-full"
               [ngStyle]="{
                 'background-color': series.backgroundColorHex,
-                color: series.textColorHex,
+                color: 'contrast-color(' + series.backgroundColorHex + ')',
               }"
             >
               <span class="text-xl">{{ series.abbreviation }}</span>

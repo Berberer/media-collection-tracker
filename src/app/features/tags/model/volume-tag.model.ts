@@ -21,7 +21,6 @@ export class VolumeTagModel extends HashedTextColors<VolumeTagModel> {
   clone(): VolumeTagModel {
     const clone = new VolumeTagModel({ ...this });
     clone.backgroundColorHex = this.backgroundColorHex;
-    clone.textColorHex = this.textColorHex;
     return clone;
   }
 }
