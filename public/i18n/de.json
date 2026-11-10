@@ -40,7 +40,9 @@
         }
       },
       "series-cards-gallery": {
-        "all-media-types-filter": "Alle"
+        "all-media-types-filter": "Alle",
+        "search-placeholder": "Suche (min. 3 Zeichen)",
+        "no-series-for-search-message": "Keine Serien entsprechen deiner Suche"
       },
       "series-form": {
         "header": "Serien Informationen",

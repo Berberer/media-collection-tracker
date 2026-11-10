@@ -40,7 +40,9 @@
         }
       },
       "series-cards-gallery": {
-        "all-media-types-filter": "All"
+        "all-media-types-filter": "All",
+        "search-placeholder": "Search (min. 3 characters)",
+        "no-series-for-search-message": "No series match your search"
       },
       "series-form": {
         "header": "Series Data",
