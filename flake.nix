@@ -30,6 +30,7 @@
             packages = with pkgs; [
               nodejs_24
               pocketbase
+              pi-coding-agent
             ];
           };
         }
