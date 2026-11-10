@@ -12,7 +12,7 @@ import { SeriesTags, VolumeTags } from './tags.state.actions';
 import { defaultTagStateModel, TagsStateModel } from './tags.state.model';
 
 @State<TagsStateModel>({
-  name: 'volumeTags',
+  name: 'tags',
   defaults: defaultTagStateModel,
 })
 @Service()
