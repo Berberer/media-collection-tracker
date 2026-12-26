@@ -19,6 +19,8 @@ It allows you to organize items into series, track missing volumes, and tag item
 - **Multi-language Support**: i18n support (English and German included so far).
 - **Included Backend**: Powered by PocketBase for real-time data and easy deployment.
 
+![Screenshot of the series details screen of the application showing all tracked volumes of the series in a table.](./assets/series_details_screen_example.png)
+
 ---
 
 - [🛠 Technologies](#-technologies)
