@@ -4,7 +4,7 @@ import {
   Component,
   computed,
   effect,
-  input,
+  model,
   output,
   signal,
 } from '@angular/core';
@@ -18,6 +18,7 @@ import { SeriesMediaTypes } from '../../../../features/series/model/media-type.m
 import { UpdateSeriesModel } from '../../../../features/series/model/update.series.model';
 import { SeriesTagModel } from '../../../../features/tags/model/series-tag.model';
 import { VolumeTagModel } from '../../../../features/tags/model/volume-tag.model';
+import { ModalForm } from '../../../services/modal/modal.types';
 import { DropdownControlComponent } from '../../core/dropdown-control/dropdown-control.component';
 import { MediaTypeBadgeComponent } from '../../core/media-type-badge/media-type-badge.component';
 import { TagAssignmentFormControlComponent } from '../../tags/tag-assignment-form-control/tag-assignment-form-control.component';
@@ -35,6 +36,13 @@ interface SeriesFormData {
   volumeTags: VolumeTagModel[];
 }
 
+/** Inputs accepted by the series form when opened as a modal dialog. */
+export interface SeriesFormInputs {
+  readonly series: CreateSeriesModel | UpdateSeriesModel;
+  readonly allSeriesTags: readonly SeriesTagModel[];
+  readonly allVolumeTags: readonly VolumeTagModel[];
+}
+
 @Component({
   selector: 'app-series-form',
   templateUrl: './series-form.component.html',
@@ -50,12 +58,21 @@ interface SeriesFormData {
     NgClass,
   ],
 })
-export class SeriesFormComponent {
-  readonly series = input.required<CreateSeriesModel | UpdateSeriesModel>();
-  readonly allSeriesTags = input.required<readonly SeriesTagModel[]>();
-  readonly allVolumeTags = input.required<readonly VolumeTagModel[]>();
+export class SeriesFormComponent extends ModalForm<
+  SeriesFormInputs,
+  CreateSeriesModel | UpdateSeriesModel
+> {
+  readonly series = model.required<CreateSeriesModel | UpdateSeriesModel>();
+  readonly allSeriesTags = model.required<readonly SeriesTagModel[]>();
+  readonly allVolumeTags = model.required<readonly VolumeTagModel[]>();
 
   readonly saved = output<CreateSeriesModel | UpdateSeriesModel>();
+
+  setInputs(inputs: SeriesFormInputs): void {
+    this.series.set(inputs.series);
+    this.allSeriesTags.set(inputs.allSeriesTags);
+    this.allVolumeTags.set(inputs.allVolumeTags);
+  }
 
   readonly isCreationMode = signal(false);
   readonly showVolumeFields = computed(
@@ -98,6 +115,8 @@ export class SeriesFormComponent {
   ];
 
   constructor() {
+    super();
+
     effect(() => {
       const s = this.series();
       this.seriesFormData.set({

@@ -7,7 +7,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   Actions,
   ofActionCompleted,
@@ -18,56 +18,45 @@ import {
 } from '@ngxs/store';
 import { filter, Subject, takeUntil } from 'rxjs';
 
-import { BaseError, markAsHandled } from '../../../../core/errors';
 import { TitleService } from '../../../../core/services/title.service';
+import { CreateSeriesTagModel } from '../../../../features/tags/model/create.series-tag.model';
 import { CreateVolumeTagModel } from '../../../../features/tags/model/create.volume-tag.model';
 import { VolumeTagModel } from '../../../../features/tags/model/volume-tag.model';
 import { VolumeTags } from '../../../../features/tags/state/tags.state.actions';
 import { TagsStateSelectors } from '../../../../features/tags/state/tags.state.selectors';
-import { ConfirmationPromptComponent } from '../../../components/core/confirmation-prompt/confirmation-prompt.component';
-import { ModalDialogComponent } from '../../../components/core/modal-dialog/modal-dialog.component';
 import { TagBadgeComponent } from '../../../components/tags/tag-badge/tag-badge.component';
 import {
   TagCreationFormComponent,
   TagType,
 } from '../../../components/tags/tag-creation-form/tag-creation-form.component';
+import { ModalService } from '../../../services/modal/modal.service';
+import { ConfirmationHandle, ModalHandle } from '../../../services/modal/modal.types';
 
 @Component({
   selector: 'app-volume-tags-page',
   templateUrl: './volume-tags.page.html',
   styleUrl: './volume-tags.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    CommonModule,
-    TranslatePipe,
-    ModalDialogComponent,
-    TagCreationFormComponent,
-    TagBadgeComponent,
-    ConfirmationPromptComponent,
-  ],
+  imports: [CommonModule, TranslatePipe, TagBadgeComponent],
 })
 export class VolumeTagsPage implements OnInit, OnDestroy {
   private readonly title = inject(TitleService);
+  private readonly translate = inject(TranslateService);
 
   private readonly store = inject(Store);
   private readonly actions$ = inject(Actions);
+  private readonly modals = inject(ModalService);
 
   private readonly ngUnsubscribe = new Subject<void>();
+
+  private tagHandle: ModalHandle<CreateSeriesTagModel | CreateVolumeTagModel> | null = null;
+  private deleteHandle: ConfirmationHandle | null = null;
 
   readonly volumeTags$ = this.store.select(TagsStateSelectors.volumeTags);
 
   readonly tagType = TagType.VOLUME;
 
-  readonly volumeTag = signal<VolumeTagModel | null>(null);
-
   readonly loadingVolumeTags = signal(false);
-  readonly savingVolumeTag = signal(false);
-  readonly deletingVolumeTag = signal(false);
-
-  readonly showVolumeTagFormModal = signal(false);
-  readonly showDeleteVolumeTagConfirmation = signal(false);
-
-  readonly errors = signal<BaseError[]>([]);
 
   constructor() {
     this.title.setTitleByTranslation('titles.tags.volume');
@@ -79,6 +68,11 @@ export class VolumeTagsPage implements OnInit, OnDestroy {
     this.setUpDeleteVolumeTagActionHandlers();
 
     this.store.dispatch(VolumeTags.GetAll);
+  }
+
+  ngOnDestroy(): void {
+    this.ngUnsubscribe.next();
+    this.ngUnsubscribe.complete();
   }
 
   private setUpGetAllVolumeTagsActionHandlers(): void {
@@ -98,87 +92,58 @@ export class VolumeTagsPage implements OnInit, OnDestroy {
   private setUpCreateVolumeTagActionHandlers(): void {
     this.actions$
       .pipe(ofActionDispatched(VolumeTags.Create), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => {
-        this.savingVolumeTag.set(true);
-        this.errors.set([]);
-      });
-
-    this.actions$
-      .pipe(ofActionCompleted(VolumeTags.Create), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.savingVolumeTag.set(false));
+      .subscribe(() => this.tagHandle?.setLoading(true));
 
     this.actions$
       .pipe(ofActionSuccessful(VolumeTags.Create), takeUntil(this.ngUnsubscribe))
       .subscribe(() => {
-        this.showVolumeTagFormModal.set(false);
-        this.errors.set([]);
+        this.tagHandle?.succeed();
+        this.tagHandle = null;
       });
 
     this.actions$
       .pipe(ofActionErrored(VolumeTags.Create), takeUntil(this.ngUnsubscribe))
-      .subscribe(({ result }) => {
-        this.savingVolumeTag.set(false);
-        if (result.error && result.error instanceof BaseError) {
-          markAsHandled(result.error);
-          this.errors.set([result.error]);
-        }
-      });
+      .subscribe(({ result }) => this.tagHandle?.fail(result.error));
   }
 
   private setUpDeleteVolumeTagActionHandlers(): void {
     this.actions$
       .pipe(ofActionDispatched(VolumeTags.Delete), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.deletingVolumeTag.set(true));
-
-    this.actions$
-      .pipe(ofActionCompleted(VolumeTags.Delete), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.deletingVolumeTag.set(false));
+      .subscribe(() => this.deleteHandle?.setLoading(true));
 
     this.actions$
       .pipe(ofActionSuccessful(VolumeTags.Delete), takeUntil(this.ngUnsubscribe))
       .subscribe(() => {
-        this.showDeleteVolumeTagConfirmation.set(false);
-        this.volumeTag.set(null);
+        this.deleteHandle?.succeed();
+        this.deleteHandle = null;
       });
-  }
 
-  ngOnDestroy(): void {
-    this.ngUnsubscribe.next();
-    this.ngUnsubscribe.complete();
-  }
-
-  onCloseVolumeTagModal(): void {
-    this.showVolumeTagFormModal.set(false);
-    this.errors.set([]);
+    this.actions$
+      .pipe(ofActionErrored(VolumeTags.Delete), takeUntil(this.ngUnsubscribe))
+      .subscribe(() => this.deleteHandle?.setLoading(false));
   }
 
   onCreateVolumeTag(): void {
-    this.showVolumeTagFormModal.set(true);
-    this.errors.set([]);
-  }
+    const handle = this.modals.open(TagCreationFormComponent, { tagType: this.tagType });
+    this.tagHandle = handle;
 
-  onDismissError(error: BaseError): void {
-    this.errors.update((currentErrors) => currentErrors.filter((e) => e !== error));
-  }
-
-  onSaveVolumeTag(tag: CreateVolumeTagModel): void {
-    this.store.dispatch(new VolumeTags.Create(tag));
+    handle.events.pipe(takeUntil(this.ngUnsubscribe)).subscribe((event) => {
+      if (event.type === 'saved') {
+        this.store.dispatch(new VolumeTags.Create(event.payload));
+      }
+    });
   }
 
   onDeleteVolumeTag(tag: VolumeTagModel): void {
-    this.volumeTag.set(tag);
-    this.showDeleteVolumeTagConfirmation.set(true);
-  }
+    const handle = this.modals.confirm({
+      prompt: String(this.translate.instant('pages.tags.volume.delete-tag-prompt')),
+    });
+    this.deleteHandle = handle;
 
-  onConfirmedDeleteVolumeTag(): void {
-    const volumeTag = this.volumeTag();
-    if (volumeTag) {
-      this.store.dispatch(new VolumeTags.Delete(volumeTag.id));
-    }
-  }
-
-  onCancelledDeleteVolumeTag(): void {
-    this.showDeleteVolumeTagConfirmation.set(false);
-    this.volumeTag.set(null);
+    handle.events.pipe(takeUntil(this.ngUnsubscribe)).subscribe((event) => {
+      if (event.type === 'saved') {
+        this.store.dispatch(new VolumeTags.Delete(tag.id));
+      }
+    });
   }
 }

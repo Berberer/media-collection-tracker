@@ -13,11 +13,12 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { heroMagnifyingGlassSolid } from '@ng-icons/heroicons/solid';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   Actions,
   ofActionCompleted,
   ofActionDispatched,
+  ofActionErrored,
   ofActionSuccessful,
   Store,
 } from '@ngxs/store';
@@ -36,9 +37,7 @@ import { UpdateVolumeModel } from '../../../../features/volumes/model/update.vol
 import { VolumeModel } from '../../../../features/volumes/model/volume.model';
 import { Volumes } from '../../../../features/volumes/state/volumes.state.actions';
 import { VolumesStateSelectors } from '../../../../features/volumes/state/volumes.state.selectors';
-import { ConfirmationPromptComponent } from '../../../components/core/confirmation-prompt/confirmation-prompt.component';
 import { MediaTypeBadgeComponent } from '../../../components/core/media-type-badge/media-type-badge.component';
-import { ModalDialogComponent } from '../../../components/core/modal-dialog/modal-dialog.component';
 import { SortDirection } from '../../../components/core/sort-button/sort-button.component';
 import { TagBadgeComponent } from '../../../components/tags/tag-badge/tag-badge.component';
 import { VolumeFormComponent } from '../../../components/volumes/volume-form/volume-form.component';
@@ -47,6 +46,8 @@ import {
   VolumesTableComponent,
   VolumeViewMode,
 } from '../../../components/volumes/volumes-table/volumes-table.component';
+import { ModalService } from '../../../services/modal/modal.service';
+import { ConfirmationHandle, ModalHandle } from '../../../services/modal/modal.types';
 
 @Component({
   selector: 'app-collected-volumes-page',
@@ -59,9 +60,6 @@ import {
     VolumesTableComponent,
     NgStyle,
     MediaTypeBadgeComponent,
-    ConfirmationPromptComponent,
-    ModalDialogComponent,
-    VolumeFormComponent,
     NgIcon,
     TagBadgeComponent,
   ],
@@ -70,9 +68,14 @@ import {
 export class CollectedVolumesPage implements OnInit, OnDestroy {
   private readonly title = inject(TitleService);
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   private readonly store = inject(Store);
   private readonly actions$ = inject(Actions);
+  private readonly modals = inject(ModalService);
+
+  private volumeHandle: ModalHandle<CreateVolumeModel | UpdateVolumeModel> | null = null;
+  private deleteVolumeHandle: ConfirmationHandle | null = null;
 
   private readonly ngUnsubscribe = new Subject<void>();
 
@@ -93,17 +96,8 @@ export class CollectedVolumesPage implements OnInit, OnDestroy {
     return Array.from(this.collectedVolumes().keys()).sort((a, b) => a.name.localeCompare(b.name));
   });
 
-  readonly volumeToDelete = signal<VolumeModel | null>(null);
-  readonly volumeToUpdate = signal<UpdateVolumeModel | null>(null);
-  readonly allSeriesForAddingVolume = signal<readonly SeriesModel[] | null>(null);
-
   readonly loadingCollectedVolumes = signal(false);
   readonly loadingVolumeTags = signal(false);
-  readonly deletingVolume = signal(false);
-  readonly savingVolume = signal(false);
-
-  readonly showDeleteVolumeConfirmation = signal(false);
-  readonly showVolumeFormDialog = signal(false);
 
   readonly volumeViewMode = VolumeViewMode.COLLECTED;
 
@@ -157,35 +151,35 @@ export class CollectedVolumesPage implements OnInit, OnDestroy {
   private setUpDeleteVolumeActionHandlers(): void {
     this.actions$
       .pipe(ofActionDispatched(Volumes.Delete), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.deletingVolume.set(true));
+      .subscribe(() => this.deleteVolumeHandle?.setLoading(true));
 
     this.actions$
-      .pipe(ofActionCompleted(Volumes.Delete), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.deletingVolume.set(false));
-
-    this.actions$
-      .pipe(ofActionCompleted(Volumes.Delete), takeUntil(this.ngUnsubscribe))
+      .pipe(ofActionSuccessful(Volumes.Delete), takeUntil(this.ngUnsubscribe))
       .subscribe(() => {
-        this.showDeleteVolumeConfirmation.set(false);
-        this.volumeToDelete.set(null);
+        this.deleteVolumeHandle?.succeed();
+        this.deleteVolumeHandle = null;
       });
+
+    this.actions$
+      .pipe(ofActionErrored(Volumes.Delete), takeUntil(this.ngUnsubscribe))
+      .subscribe(() => this.deleteVolumeHandle?.setLoading(false));
   }
 
   private setUpUpdateVolumeActionHandlers(): void {
     this.actions$
       .pipe(ofActionDispatched(Volumes.Update), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.savingVolume.set(true));
-
-    this.actions$
-      .pipe(ofActionCompleted(Volumes.Update), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.savingVolume.set(false));
+      .subscribe(() => this.volumeHandle?.setLoading(true));
 
     this.actions$
       .pipe(ofActionSuccessful(Volumes.Update), takeUntil(this.ngUnsubscribe))
       .subscribe(() => {
-        this.showVolumeFormDialog.set(false);
-        this.volumeToUpdate.set(null);
+        this.volumeHandle?.succeed();
+        this.volumeHandle = null;
       });
+
+    this.actions$
+      .pipe(ofActionErrored(Volumes.Update), takeUntil(this.ngUnsubscribe))
+      .subscribe(({ result }) => this.volumeHandle?.fail(result.error));
   }
 
   onVolumeTagAdded({ volume, tag }: { volume: VolumeModel; tag: VolumeTagModel }): void {
@@ -207,38 +201,33 @@ export class CollectedVolumesPage implements OnInit, OnDestroy {
   }
 
   onDeleteVolume(volume: VolumeModel): void {
-    this.volumeToDelete.set(volume);
-    this.showDeleteVolumeConfirmation.set(true);
-  }
+    const handle = this.modals.confirm({
+      prompt: String(this.translate.instant('pages.volumes.collected.delete-volume-prompt')),
+    });
+    this.deleteVolumeHandle = handle;
 
-  confirmDelete(): void {
-    const volume = this.volumeToDelete();
-    if (volume) {
-      this.store.dispatch(new Volumes.Delete(volume.id));
-    }
-  }
-
-  cancelDelete(): void {
-    this.showDeleteVolumeConfirmation.set(false);
-    this.volumeToDelete.set(null);
+    handle.events.pipe(takeUntil(this.ngUnsubscribe)).subscribe((event) => {
+      if (event.type === 'saved') {
+        this.store.dispatch(new Volumes.Delete(volume.id));
+      }
+    });
   }
 
   onVolumeEdited(volume: VolumeModel): void {
-    this.volumeToUpdate.set(new UpdateVolumeModel(volume));
-    this.allSeriesForAddingVolume.set([volume.series]);
-    this.showVolumeFormDialog.set(true);
-  }
+    const inputs = {
+      volume: new UpdateVolumeModel(volume),
+      allSeries: [volume.series],
+      allVolumeTags: this.store.selectSnapshot(TagsStateSelectors.volumeTags),
+    };
 
-  onVolumeSaved(savedVolume: CreateVolumeModel | UpdateVolumeModel): void {
-    if (savedVolume instanceof UpdateVolumeModel) {
-      this.store.dispatch(new Volumes.Update(savedVolume));
-    }
-  }
+    const handle = this.modals.open(VolumeFormComponent, inputs);
+    this.volumeHandle = handle;
 
-  onCancelledEditVolume(): void {
-    this.showVolumeFormDialog.set(false);
-    this.volumeToUpdate.set(null);
-    this.allSeriesForAddingVolume.set(null);
+    handle.events.pipe(takeUntil(this.ngUnsubscribe)).subscribe((event) => {
+      if (event.type === 'saved' && event.payload instanceof UpdateVolumeModel) {
+        this.store.dispatch(new Volumes.Update(event.payload));
+      }
+    });
   }
 
   async onViewSeriesDetails(series: SeriesModel): Promise<void> {

@@ -1,0 +1,21 @@
+<app-modal-dialog
+  [open]="kind() === 'form'"
+  [loading]="isLoading()"
+  [errors]="errors()"
+  (closed)="onClosed()"
+  (errorDismissed)="onDismissError($event)"
+>
+  @if (kind() === 'form') {
+    <ng-container #contentContainer></ng-container>
+  }
+</app-modal-dialog>
+
+<app-confirmation-prompt
+  [open]="kind() === 'confirm'"
+  [loading]="isLoading()"
+  [prompt]="prompt()"
+  [errors]="errors()"
+  (confirmed)="onConfirmed()"
+  (cancelled)="onCancelled()"
+  (errorDismissed)="onDismissError($event)"
+></app-confirmation-prompt>

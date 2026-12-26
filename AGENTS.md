@@ -30,7 +30,8 @@ src/
 │   │       └── errors/     # Volumes-specific errors
 │   └── presentation/       # UI Components and Pages
 │       ├── components/     # Reusable UI components
-│       └── pages/          # Page components
+│       ├── pages/          # Page components
+│       └── services/       # UI services (one sub-directory per service, e.g. modal/, notification/)
 ├── environments/           # Environment configurations
 └── pocketbase-types.ts     # Auto-generated PocketBase types
 ```

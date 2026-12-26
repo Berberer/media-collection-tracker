@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { NotificationService } from '../services/notification.service';
+import { NotificationService } from '../../presentation/services/notification/notification.service';
 import { BaseError } from './base.error';
 import { markAsHandled } from './error.utils';
 import { GlobalNgxsErrorHandler } from './global-error.handler';

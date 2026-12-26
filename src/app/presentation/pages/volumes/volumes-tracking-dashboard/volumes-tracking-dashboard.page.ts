@@ -10,11 +10,12 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   Actions,
   ofActionCompleted,
   ofActionDispatched,
+  ofActionErrored,
   ofActionSuccessful,
   Store,
 } from '@ngxs/store';
@@ -31,8 +32,6 @@ import { UpdateVolumeModel } from '../../../../features/volumes/model/update.vol
 import { VolumeModel } from '../../../../features/volumes/model/volume.model';
 import { Volumes } from '../../../../features/volumes/state/volumes.state.actions';
 import { VolumesStateSelectors } from '../../../../features/volumes/state/volumes.state.selectors';
-import { ConfirmationPromptComponent } from '../../../components/core/confirmation-prompt/confirmation-prompt.component';
-import { ModalDialogComponent } from '../../../components/core/modal-dialog/modal-dialog.component';
 import { SortDirection } from '../../../components/core/sort-button/sort-button.component';
 import { PurchaseMethodDialogComponent } from '../../../components/volumes/purchase-method-dialog/purchase-method-dialog.component';
 import { VolumeFormComponent } from '../../../components/volumes/volume-form/volume-form.component';
@@ -41,28 +40,34 @@ import {
   VolumesTableComponent,
   VolumeViewMode,
 } from '../../../components/volumes/volumes-table/volumes-table.component';
+import { ModalService } from '../../../services/modal/modal.service';
+import { ConfirmationHandle, ModalHandle } from '../../../services/modal/modal.types';
+
+interface PurchaseMethodResult {
+  readonly purchaseDate: Date;
+  readonly inDelivery: boolean;
+}
 
 @Component({
   selector: 'app-volumes-tracking-dashboard-page',
   templateUrl: './volumes-tracking-dashboard.page.html',
   styleUrl: './volumes-tracking-dashboard.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    CommonModule,
-    VolumesTableComponent,
-    TranslatePipe,
-    ConfirmationPromptComponent,
-    ModalDialogComponent,
-    PurchaseMethodDialogComponent,
-    VolumeFormComponent,
-  ],
+  imports: [CommonModule, VolumesTableComponent, TranslatePipe],
 })
 export class VolumesTrackingDashboardPage implements OnInit, OnDestroy {
   private readonly title = inject(TitleService);
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   private readonly store = inject(Store);
   private readonly actions$ = inject(Actions);
+  private readonly modals = inject(ModalService);
+
+  private volumeHandle: ModalHandle<CreateVolumeModel | UpdateVolumeModel> | null = null;
+  private purchaseHandle: ModalHandle<PurchaseMethodResult> | null = null;
+  private markDeliveredHandle: ConfirmationHandle | null = null;
+  private deleteVolumeHandle: ConfirmationHandle | null = null;
 
   private readonly ngUnsubscribe = new Subject<void>();
 
@@ -76,26 +81,10 @@ export class VolumesTrackingDashboardPage implements OnInit, OnDestroy {
   readonly SortableColumn = SortableColumn;
   readonly SortDirection = SortDirection;
 
-  readonly volume = signal<VolumeModel | null>(null);
-  readonly volumeToUpdate = signal<UpdateVolumeModel | null>(null);
-  readonly allSeriesForAddingVolume = signal<SeriesModel[] | null>(null);
-  readonly volumeToMarkAsBought = signal<VolumeModel | null>(null);
-
   readonly loadingVolumeTags = signal(false);
   readonly loadingInDeliveryVolumes = signal(false);
   readonly loadingReleasedVolumes = signal(false);
   readonly loadingUpcomingVolumes = signal(false);
-
-  readonly deletingVolume = signal(false);
-  readonly savingVolume = signal(false);
-
-  readonly showDeleteVolumeConfirmation = signal(false);
-  readonly showMarkAsDeliveredConfirmation = signal(false);
-  readonly showPurchaseMethodDialog = signal(false);
-  readonly showVolumeFormDialog = signal(false);
-
-  readonly volumeToDelete = signal<VolumeModel | null>(null);
-  readonly volumeToMarkAsDelivered = signal<VolumeModel | null>(null);
 
   readonly selectedUpcomingTimeframe = signal<number | null>(30);
 
@@ -186,88 +175,90 @@ export class VolumesTrackingDashboardPage implements OnInit, OnDestroy {
   private setUpDeleteVolumeActionHandlers(): void {
     this.actions$
       .pipe(ofActionDispatched(Volumes.Delete), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.deletingVolume.set(true));
-
-    this.actions$
-      .pipe(ofActionCompleted(Volumes.Delete), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.deletingVolume.set(false));
+      .subscribe(() => this.deleteVolumeHandle?.setLoading(true));
 
     this.actions$
       .pipe(ofActionSuccessful(Volumes.Delete), takeUntil(this.ngUnsubscribe))
       .subscribe(() => {
-        this.showDeleteVolumeConfirmation.set(false);
-        this.volumeToDelete.set(null);
+        this.deleteVolumeHandle?.succeed();
+        this.deleteVolumeHandle = null;
       });
+
+    this.actions$
+      .pipe(ofActionErrored(Volumes.Delete), takeUntil(this.ngUnsubscribe))
+      .subscribe(() => this.deleteVolumeHandle?.setLoading(false));
   }
 
   private setUpUpdateVolumeActionHandlers(): void {
     this.actions$
       .pipe(ofActionDispatched(Volumes.Update), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.savingVolume.set(true));
-
-    this.actions$
-      .pipe(ofActionCompleted(Volumes.Update), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.savingVolume.set(false));
+      .subscribe(() => {
+        this.volumeHandle?.setLoading(true);
+        this.purchaseHandle?.setLoading(true);
+        this.markDeliveredHandle?.setLoading(true);
+      });
 
     this.actions$
       .pipe(ofActionSuccessful(Volumes.Update), takeUntil(this.ngUnsubscribe))
       .subscribe(() => {
-        this.showPurchaseMethodDialog.set(false);
-        this.showVolumeFormDialog.set(false);
-        this.showMarkAsDeliveredConfirmation.set(false);
-        this.volumeToUpdate.set(null);
-        this.volumeToMarkAsDelivered.set(null);
-        this.volumeToMarkAsBought.set(null);
-        this.allSeriesForAddingVolume.set(null);
+        this.volumeHandle?.succeed();
+        this.volumeHandle = null;
+        this.purchaseHandle?.succeed();
+        this.purchaseHandle = null;
+        this.markDeliveredHandle?.succeed();
+        this.markDeliveredHandle = null;
+      });
+
+    this.actions$
+      .pipe(ofActionErrored(Volumes.Update), takeUntil(this.ngUnsubscribe))
+      .subscribe(({ result }) => {
+        this.volumeHandle?.fail(result.error);
+        this.purchaseHandle?.fail(result.error);
+        this.markDeliveredHandle?.fail(result.error);
       });
   }
 
   onVolumeMarkedAsDelivered(volume: VolumeModel): void {
-    this.volumeToMarkAsDelivered.set(volume);
-    this.showMarkAsDeliveredConfirmation.set(true);
+    const handle = this.modals.confirm({
+      prompt: String(
+        this.translate.instant('pages.volumes.tracking-dashboard.mark-delivered-prompt'),
+      ),
+    });
+    this.markDeliveredHandle = handle;
+
+    handle.events.pipe(takeUntil(this.ngUnsubscribe)).subscribe((event) => {
+      if (event.type === 'saved') {
+        this.store.dispatch(
+          new Volumes.Update(
+            new UpdateVolumeModel({
+              ...volume,
+              inDelivery: false,
+            }),
+          ),
+        );
+      }
+    });
   }
 
   onVolumeMarkedAsBought(volume: VolumeModel): void {
-    this.volumeToMarkAsBought.set(volume);
-    this.showPurchaseMethodDialog.set(true);
-  }
+    const handle = this.modals.open(PurchaseMethodDialogComponent, undefined);
+    this.purchaseHandle = handle;
 
-  onConfirmedMarkVolumeAsBought(purchaseData: { purchaseDate: Date; inDelivery: boolean }): void {
-    const volume = this.volumeToMarkAsBought();
-    if (volume) {
-      this.store.dispatch(
-        new Volumes.Update({
-          ...volume,
-          purchaseDate: purchaseData.purchaseDate,
-          inDelivery: purchaseData.inDelivery,
-        }),
-      );
-    }
-  }
-
-  onCancelledMarkVolumeAsBought(): void {
-    this.showPurchaseMethodDialog.set(false);
-    this.volumeToMarkAsBought.set(null);
+    handle.events.pipe(takeUntil(this.ngUnsubscribe)).subscribe((event) => {
+      if (event.type === 'saved') {
+        this.store.dispatch(
+          new Volumes.Update({
+            ...volume,
+            purchaseDate: event.payload.purchaseDate,
+            inDelivery: event.payload.inDelivery,
+          }),
+        );
+      }
+    });
   }
 
   onUpcomingTimeframeChange(days: number | null): void {
     this.selectedUpcomingTimeframe.set(days);
-  }
-
-  confirmMarkAsDelivered(): void {
-    const volume = this.volumeToMarkAsDelivered();
-    if (volume) {
-      const updateModel = new UpdateVolumeModel({
-        ...volume,
-        inDelivery: false,
-      });
-      this.store.dispatch(new Volumes.Update(updateModel));
-    }
-  }
-
-  cancelMarkAsDelivered(): void {
-    this.showMarkAsDeliveredConfirmation.set(false);
-    this.volumeToMarkAsDelivered.set(null);
   }
 
   onVolumeTagAdded({ volume, tag }: { volume: VolumeModel; tag: VolumeTagModel }): void {
@@ -289,38 +280,35 @@ export class VolumesTrackingDashboardPage implements OnInit, OnDestroy {
   }
 
   onVolumeEdited(volume: VolumeModel): void {
-    this.volumeToUpdate.set(new UpdateVolumeModel(volume));
-    this.allSeriesForAddingVolume.set([volume.series]);
-    this.showVolumeFormDialog.set(true);
+    const inputs = {
+      volume: new UpdateVolumeModel(volume),
+      allSeries: [volume.series],
+      allVolumeTags: this.store.selectSnapshot(TagsStateSelectors.volumeTags),
+    };
+
+    const handle = this.modals.open(VolumeFormComponent, inputs);
+    this.volumeHandle = handle;
+
+    handle.events.pipe(takeUntil(this.ngUnsubscribe)).subscribe((event) => {
+      if (event.type === 'saved' && event.payload instanceof UpdateVolumeModel) {
+        this.store.dispatch(new Volumes.Update(event.payload));
+      }
+    });
   }
 
   onDeleteVolume(volume: VolumeModel): void {
-    this.volumeToDelete.set(volume);
-    this.showDeleteVolumeConfirmation.set(true);
-  }
+    const handle = this.modals.confirm({
+      prompt: String(
+        this.translate.instant('pages.volumes.tracking-dashboard.delete-volume-prompt'),
+      ),
+    });
+    this.deleteVolumeHandle = handle;
 
-  confirmDelete(): void {
-    const volume = this.volumeToDelete();
-    if (volume) {
-      this.store.dispatch(new Volumes.Delete(volume.id));
-    }
-  }
-
-  cancelDelete(): void {
-    this.showDeleteVolumeConfirmation.set(false);
-    this.volumeToDelete.set(null);
-  }
-
-  onCancelledEditVolume(): void {
-    this.showVolumeFormDialog.set(false);
-    this.volumeToUpdate.set(null);
-    this.allSeriesForAddingVolume.set(null);
-  }
-
-  onVolumeSaved(savedVolume: CreateVolumeModel | UpdateVolumeModel): void {
-    if (savedVolume instanceof UpdateVolumeModel) {
-      this.store.dispatch(new Volumes.Update(savedVolume));
-    }
+    handle.events.pipe(takeUntil(this.ngUnsubscribe)).subscribe((event) => {
+      if (event.type === 'saved') {
+        this.store.dispatch(new Volumes.Delete(volume.id));
+      }
+    });
   }
 
   async onViewSeriesDetails(series: SeriesModel): Promise<void> {

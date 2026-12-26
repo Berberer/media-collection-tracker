@@ -12,7 +12,6 @@ import {
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { heroXMark } from '@ng-icons/heroicons/outline';
 
-import { BaseError } from '../../../../core/errors';
 import { ErrorTranslatePipe } from '../../../../core/pipes/error-translate.pipe';
 
 @Component({
@@ -26,10 +25,10 @@ import { ErrorTranslatePipe } from '../../../../core/pipes/error-translate.pipe'
 export class ModalDialogComponent {
   readonly open = input.required<boolean>();
   readonly loading = input.required<boolean>();
-  readonly errors = input<BaseError[]>([]);
+  readonly errors = input<readonly unknown[]>([]);
 
   readonly closed = output<void>();
-  readonly errorDismissed = output<BaseError>();
+  readonly errorDismissed = output<unknown>();
 
   readonly modalContent = viewChild<ElementRef<HTMLElement>>('modalContentContainer');
   readonly contentWidth = signal('unset');

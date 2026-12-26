@@ -28,24 +28,3 @@
     }
   </div>
 </div>
-
-<app-modal-dialog
-  [open]="showSeriesTagFormModal()"
-  [loading]="savingSeriesTag()"
-  [errors]="errors()"
-  (closed)="onCloseSeriesTagModal()"
-  (errorDismissed)="onDismissError($event)"
->
-  <app-tag-creation-form
-    [tagType]="tagType"
-    (saved)="onSaveSeriesTag($event)"
-  ></app-tag-creation-form>
-</app-modal-dialog>
-
-<app-confirmation-prompt
-  [open]="showDeleteSeriesTagConfirmation()"
-  [loading]="deletingSeriesTag()"
-  [prompt]="'pages.tags.series.delete-tag-prompt' | translate"
-  (confirmed)="onConfirmedDeleteSeriesTag()"
-  (cancelled)="onCancelledDeleteSeriesTag()"
-></app-confirmation-prompt>

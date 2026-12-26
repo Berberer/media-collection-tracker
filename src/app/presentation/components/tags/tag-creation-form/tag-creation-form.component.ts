@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { form, FormField, required } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { CreateSeriesTagModel } from '../../../../features/tags/model/create.series-tag.model';
 import { CreateVolumeTagModel } from '../../../../features/tags/model/create.volume-tag.model';
+import { ModalForm } from '../../../services/modal/modal.types';
 
 interface TagFormData {
   label: string;
@@ -19,6 +20,11 @@ export enum TagType {
   VOLUME = 'VOLUME',
 }
 
+/** Inputs accepted by the tag creation form when opened as a modal dialog. */
+export interface TagCreationFormInputs {
+  readonly tagType: TagType;
+}
+
 @Component({
   selector: 'app-tag-creation-form',
   templateUrl: './tag-creation-form.component.html',
@@ -26,10 +32,17 @@ export enum TagType {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, FormsModule, FormField],
 })
-export class TagCreationFormComponent {
-  readonly tagType = input.required<TagType>();
+export class TagCreationFormComponent extends ModalForm<
+  TagCreationFormInputs,
+  CreateSeriesTagModel | CreateVolumeTagModel
+> {
+  readonly tagType = model.required<TagType>();
 
   readonly saved = output<CreateSeriesTagModel | CreateVolumeTagModel>();
+
+  setInputs(inputs: TagCreationFormInputs): void {
+    this.tagType.set(inputs.tagType);
+  }
 
   readonly tagFormData = signal<TagFormData>(DEFAULT_TAG_DATA);
   readonly tagForm = form(this.tagFormData, (schemaPath) => {

@@ -28,24 +28,3 @@
     }
   </div>
 </div>
-
-<app-modal-dialog
-  [open]="showVolumeTagFormModal()"
-  [loading]="savingVolumeTag()"
-  [errors]="errors()"
-  (closed)="onCloseVolumeTagModal()"
-  (errorDismissed)="onDismissError($event)"
->
-  <app-tag-creation-form
-    [tagType]="tagType"
-    (saved)="onSaveVolumeTag($event)"
-  ></app-tag-creation-form>
-</app-modal-dialog>
-
-<app-confirmation-prompt
-  [open]="showDeleteVolumeTagConfirmation()"
-  [loading]="deletingVolumeTag()"
-  [prompt]="'pages.tags.volume.delete-tag-prompt' | translate"
-  (confirmed)="onConfirmedDeleteVolumeTag()"
-  (cancelled)="onCancelledDeleteVolumeTag()"
-></app-confirmation-prompt>

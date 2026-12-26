@@ -1,12 +1,4 @@
-import { AsyncPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-  OnDestroy,
-  OnInit,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { heroCodeBracketSolid } from '@ng-icons/heroicons/solid';
@@ -18,10 +10,9 @@ import {
   ofActionSuccessful,
   Store,
 } from '@ngxs/store';
-import { filter, Subject, takeUntil } from 'rxjs';
+import { combineLatest, Subject, take, takeUntil } from 'rxjs';
 
 import { environment } from '../environments/environment';
-import { BaseError, markAsHandled } from './core/errors';
 import { CreateSeriesModel } from './features/series/model/create.series.model';
 import { SeriesMediaTypes } from './features/series/model/media-type.model';
 import { UpdateSeriesModel } from './features/series/model/update.series.model';
@@ -32,53 +23,31 @@ import { TagsStateSelectors } from './features/tags/state/tags.state.selectors';
 import { CreateVolumeModel } from './features/volumes/model/create.volume.model';
 import { UpdateVolumeModel } from './features/volumes/model/update.volume.model';
 import { Volumes } from './features/volumes/state/volumes.state.actions';
-import { ModalDialogComponent } from './presentation/components/core/modal-dialog/modal-dialog.component';
+import { ModalHostComponent } from './presentation/components/core/modal-host/modal-host.component';
 import { NavBarComponent } from './presentation/components/core/nav-bar/nav-bar.component';
 import { NotificationToastComponent } from './presentation/components/core/notification-toast/notification-toast.component';
 import { SeriesFormComponent } from './presentation/components/series/series-form/series-form.component';
 import { VolumeFormComponent } from './presentation/components/volumes/volume-form/volume-form.component';
+import { ModalService } from './presentation/services/modal/modal.service';
+import { ModalHandle } from './presentation/services/modal/modal.types';
 
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    RouterOutlet,
-    NavBarComponent,
-    AsyncPipe,
-    ModalDialogComponent,
-    SeriesFormComponent,
-    VolumeFormComponent,
-    NotificationToastComponent,
-    NgIcon,
-  ],
+  imports: [RouterOutlet, NavBarComponent, ModalHostComponent, NotificationToastComponent, NgIcon],
   providers: [provideIcons({ heroCodeBracketSolid })],
 })
 export class AppComponent implements OnInit, OnDestroy {
   private readonly store = inject(Store);
   private readonly actions$ = inject(Actions);
+  private readonly modals = inject(ModalService);
 
   private readonly ngUnsubscribe = new Subject<void>();
 
-  readonly series$ = this.store.select(SeriesStateSelectors.incompleteSeries);
-  readonly seriesTags$ = this.store.select(TagsStateSelectors.seriesTags);
-  readonly volumeTags$ = this.store.select(TagsStateSelectors.volumeTags);
-
-  readonly loadingSeries = signal(false);
-  readonly loadingSeriesTags = signal(false);
-  readonly loadingVolumeTags = signal(false);
-
-  readonly savingSeries = signal(false);
-  readonly savingVolume = signal(false);
-
-  readonly showSeriesCreationForm = signal(false);
-  readonly showVolumeCreationForm = signal(false);
-
-  readonly seriesCreationData = signal<CreateSeriesModel | null>(null);
-  readonly volumeCreationData = signal<Partial<CreateVolumeModel> | null>(null);
-
-  readonly errors = signal<BaseError[]>([]);
+  private seriesHandle: ModalHandle<CreateSeriesModel | UpdateSeriesModel> | null = null;
+  private volumeHandle: ModalHandle<CreateVolumeModel | UpdateVolumeModel> | null = null;
 
   get appTitle(): string {
     return environment.appTitle;
@@ -89,96 +58,42 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.setUpGetSeriesActionHandlers();
-    this.setUpGetSeriesTagsActionHandlers();
-    this.setUpGetVolumeTagsActionHandlers();
     this.setUpCreateSeriesActionHandlers();
     this.setUpCreateVolumeActionHandlers();
-  }
-
-  private setUpGetSeriesActionHandlers(): void {
-    this.actions$
-      .pipe(ofActionDispatched(Series.GetIncomplete), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.loadingSeries.set(true));
-
-    this.actions$
-      .pipe(ofActionCompleted(Series.GetIncomplete), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.loadingSeries.set(false));
-  }
-
-  private setUpGetSeriesTagsActionHandlers(): void {
-    this.actions$
-      .pipe(
-        ofActionDispatched(SeriesTags.GetAll),
-        filter(({ globalEvent }) => globalEvent),
-        takeUntil(this.ngUnsubscribe),
-      )
-      .subscribe(() => this.loadingSeriesTags.set(true));
-
-    this.actions$
-      .pipe(ofActionCompleted(SeriesTags.GetAll), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.loadingSeriesTags.set(false));
-  }
-
-  private setUpGetVolumeTagsActionHandlers(): void {
-    this.actions$
-      .pipe(
-        ofActionDispatched(VolumeTags.GetAll),
-        filter(({ globalEvent }) => globalEvent),
-        takeUntil(this.ngUnsubscribe),
-      )
-      .subscribe(() => this.loadingVolumeTags.set(true));
-
-    this.actions$
-      .pipe(ofActionCompleted(VolumeTags.GetAll), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.loadingVolumeTags.set(false));
   }
 
   private setUpCreateSeriesActionHandlers(): void {
     this.actions$
       .pipe(ofActionDispatched(Series.Create), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.savingSeries.set(true));
-
-    this.actions$
-      .pipe(ofActionCompleted(Series.Create), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.savingSeries.set(false));
+      .subscribe(() => this.seriesHandle?.setLoading(true));
 
     this.actions$
       .pipe(ofActionSuccessful(Series.Create), takeUntil(this.ngUnsubscribe))
       .subscribe(() => {
-        this.showSeriesCreationForm.set(false);
-        this.seriesCreationData.set(null);
+        this.seriesHandle?.succeed();
+        this.seriesHandle = null;
       });
+
+    this.actions$
+      .pipe(ofActionErrored(Series.Create), takeUntil(this.ngUnsubscribe))
+      .subscribe(() => this.seriesHandle?.setLoading(false));
   }
 
   private setUpCreateVolumeActionHandlers(): void {
     this.actions$
       .pipe(ofActionDispatched(Volumes.Create), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => {
-        this.savingVolume.set(true);
-        this.errors.set([]);
-      });
-
-    this.actions$
-      .pipe(ofActionCompleted(Volumes.Create), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.savingVolume.set(false));
+      .subscribe(() => this.volumeHandle?.setLoading(true));
 
     this.actions$
       .pipe(ofActionSuccessful(Volumes.Create), takeUntil(this.ngUnsubscribe))
       .subscribe(() => {
-        this.showVolumeCreationForm.set(false);
-        this.volumeCreationData.set(null);
+        this.volumeHandle?.succeed();
+        this.volumeHandle = null;
       });
 
     this.actions$
       .pipe(ofActionErrored(Volumes.Create), takeUntil(this.ngUnsubscribe))
-      .subscribe(({ result }) => {
-        this.savingVolume.set(false);
-        if (result.error && result.error instanceof BaseError) {
-          markAsHandled(result.error);
-          this.errors.set([result.error]);
-        }
-      });
+      .subscribe(({ result }) => this.volumeHandle?.fail(result.error));
   }
 
   ngOnDestroy(): void {
@@ -187,54 +102,69 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   onCreateSeries(): void {
-    this.store.dispatch(new SeriesTags.GetAll(true));
-    this.store.dispatch(new VolumeTags.GetAll(true));
-
-    this.seriesCreationData.set(
-      new CreateSeriesModel({
-        name: '',
-        singleVolume: false,
-        completed: false,
-        mediaType: SeriesMediaTypes.SeriesMediaType.BOOK,
-        seriesTags: [],
-        volumeModel: null,
+    const handle = this.modals.open(
+      SeriesFormComponent,
+      () => ({
+        series: new CreateSeriesModel({
+          name: '',
+          singleVolume: false,
+          completed: false,
+          mediaType: SeriesMediaTypes.SeriesMediaType.BOOK,
+          seriesTags: [],
+          volumeModel: null,
+        }),
+        allSeriesTags: this.store.selectSnapshot(TagsStateSelectors.seriesTags),
+        allVolumeTags: this.store.selectSnapshot(TagsStateSelectors.volumeTags),
       }),
+      { loading: true },
     );
-    this.showSeriesCreationForm.set(true);
-  }
+    this.seriesHandle = handle;
 
-  onCancelCreateSeries(): void {
-    this.showSeriesCreationForm.set(false);
-    this.seriesCreationData.set(null);
-  }
+    // The form is created once both tag loads complete; the inputs factory then
+    // snapshots the freshly loaded data.
+    combineLatest([
+      this.actions$.pipe(ofActionCompleted(SeriesTags.GetAll), take(1)),
+      this.actions$.pipe(ofActionCompleted(VolumeTags.GetAll), take(1)),
+    ])
+      .pipe(takeUntil(this.ngUnsubscribe))
+      .subscribe(() => handle.setLoading(false));
 
-  onSaveSeries(series: CreateSeriesModel | UpdateSeriesModel): void {
-    if (series instanceof CreateSeriesModel) {
-      this.store.dispatch(new Series.Create(series));
-    }
+    this.store.dispatch([new SeriesTags.GetAll(true), new VolumeTags.GetAll(true)]);
+
+    handle.events.pipe(takeUntil(this.ngUnsubscribe)).subscribe((event) => {
+      if (event.type === 'saved' && event.payload instanceof CreateSeriesModel) {
+        this.store.dispatch(new Series.Create(event.payload));
+      }
+    });
   }
 
   onCreateVolume(): void {
-    this.store.dispatch(new VolumeTags.GetAll(true));
-    this.store.dispatch(Series.GetIncomplete);
+    const handle = this.modals.open(
+      VolumeFormComponent,
+      () => ({
+        volume: {},
+        allSeries: this.store.selectSnapshot(SeriesStateSelectors.incompleteSeries),
+        allVolumeTags: this.store.selectSnapshot(TagsStateSelectors.volumeTags),
+      }),
+      { loading: true },
+    );
+    this.volumeHandle = handle;
 
-    this.volumeCreationData.set({});
-    this.showVolumeCreationForm.set(true);
-  }
+    // The form is created once the tag and incomplete-series loads complete; the
+    // inputs factory then snapshots the freshly loaded data.
+    combineLatest([
+      this.actions$.pipe(ofActionCompleted(VolumeTags.GetAll), take(1)),
+      this.actions$.pipe(ofActionCompleted(Series.GetIncomplete), take(1)),
+    ])
+      .pipe(takeUntil(this.ngUnsubscribe))
+      .subscribe(() => handle.setLoading(false));
 
-  onCancelCreateVolume(): void {
-    this.showVolumeCreationForm.set(false);
-    this.volumeCreationData.set(null);
-    this.errors.set([]);
-  }
+    this.store.dispatch([new VolumeTags.GetAll(true), new Series.GetIncomplete()]);
 
-  onDismissError(error: BaseError): void {
-    this.errors.update((currentErrors) => currentErrors.filter((e) => e !== error));
-  }
-
-  onSaveVolume(volumeData: CreateVolumeModel | UpdateVolumeModel): void {
-    if (volumeData instanceof CreateVolumeModel) {
-      this.store.dispatch(new Volumes.Create(volumeData));
-    }
+    handle.events.pipe(takeUntil(this.ngUnsubscribe)).subscribe((event) => {
+      if (event.type === 'saved' && event.payload instanceof CreateVolumeModel) {
+        this.store.dispatch(new Volumes.Create(event.payload));
+      }
+    });
   }
 }

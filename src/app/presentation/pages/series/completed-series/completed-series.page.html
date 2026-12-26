@@ -20,28 +20,3 @@
     "
   ></app-series-cards-gallery>
 </div>
-
-<app-modal-dialog
-  [open]="showSeriesFormModal() && seriesModel() !== null"
-  [loading]="loadingSeriesTags() || savingSeries()"
-  [errors]="errors()"
-  (closed)="onCloseSeriesModal()"
-  (errorDismissed)="onDismissError($event)"
->
-  @if (seriesModel() !== null) {
-    <app-series-form
-      [series]="seriesModel()!"
-      [allSeriesTags]="(seriesTags$ | async) ?? []"
-      [allVolumeTags]="(volumeTags$ | async) ?? []"
-      (saved)="onSaveSeries($event)"
-    ></app-series-form>
-  }
-</app-modal-dialog>
-
-<app-confirmation-prompt
-  [open]="showDeleteSeriesConfirmation()"
-  [loading]="deletingSeries()"
-  [prompt]="'pages.series.completed.delete-series-prompt' | translate"
-  (confirmed)="onConfirmedDeleteSeries()"
-  (cancelled)="onCancelledDeleteSeries()"
-></app-confirmation-prompt>

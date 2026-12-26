@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { form, FormField, required } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { ModalDialogComponent } from '../../core/modal-dialog/modal-dialog.component';
+import { InputlessModalForm } from '../../../services/modal/modal.types';
 
 enum PurchaseMethod {
   DIRECT = 'direct',
@@ -20,14 +20,13 @@ interface PurchaseMethodFormData {
   templateUrl: './purchase-method-dialog.component.html',
   styleUrl: './purchase-method-dialog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ModalDialogComponent, FormsModule, FormField],
+  imports: [TranslatePipe, FormsModule, FormField],
 })
-export class PurchaseMethodDialogComponent {
-  readonly open = input.required<boolean>();
-  readonly loading = input.required<boolean>();
-
-  readonly confirmed = output<{ purchaseDate: Date; inDelivery: boolean }>();
-  readonly cancelled = output<void>();
+export class PurchaseMethodDialogComponent extends InputlessModalForm<{
+  purchaseDate: Date;
+  inDelivery: boolean;
+}> {
+  readonly saved = output<{ purchaseDate: Date; inDelivery: boolean }>();
 
   readonly purchaseMethodFormData = signal<PurchaseMethodFormData>({
     purchaseMethod: PurchaseMethod.DIRECT,
@@ -38,27 +37,12 @@ export class PurchaseMethodDialogComponent {
     required(schemaPath.purchaseDate);
   });
 
-  constructor() {
-    effect(() => {
-      if (this.open()) {
-        this.purchaseMethodFormData.set({
-          purchaseMethod: PurchaseMethod.DIRECT,
-          purchaseDate: new Date(),
-        });
-      }
-    });
-  }
-
-  onConfirm(): void {
+  onSave(): void {
     if (this.purchaseMethodForm().valid()) {
-      this.confirmed.emit({
+      this.saved.emit({
         purchaseDate: this.purchaseMethodFormData().purchaseDate,
         inDelivery: this.purchaseMethodFormData().purchaseMethod === PurchaseMethod.DELIVERY,
       });
     }
-  }
-
-  onCancel(): void {
-    this.cancelled.emit();
   }
 }

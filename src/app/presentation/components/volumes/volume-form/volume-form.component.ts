@@ -1,5 +1,5 @@
 import { NgClass } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   ChildFieldContext,
@@ -16,6 +16,7 @@ import { SeriesModel } from '../../../../features/series/model/series.model';
 import { VolumeTagModel } from '../../../../features/tags/model/volume-tag.model';
 import { CreateVolumeModel } from '../../../../features/volumes/model/create.volume.model';
 import { UpdateVolumeModel } from '../../../../features/volumes/model/update.volume.model';
+import { ModalForm } from '../../../services/modal/modal.types';
 import { DropdownControlComponent } from '../../core/dropdown-control/dropdown-control.component';
 import { TagAssignmentFormControlComponent } from '../../tags/tag-assignment-form-control/tag-assignment-form-control.component';
 
@@ -27,6 +28,13 @@ interface VolumeFormData {
   inDelivery: boolean;
   purchaseDate: Date | null;
   volumeTags: VolumeTagModel[];
+}
+
+/** Inputs accepted by the volume form when opened as a modal dialog. */
+export interface VolumeFormInputs {
+  readonly volume: Partial<CreateVolumeModel> | UpdateVolumeModel;
+  readonly allSeries: readonly SeriesModel[];
+  readonly allVolumeTags: readonly VolumeTagModel[];
 }
 
 @Component({
@@ -43,12 +51,21 @@ interface VolumeFormData {
     NgClass,
   ],
 })
-export class VolumeFormComponent {
-  readonly volume = input.required<Partial<CreateVolumeModel> | UpdateVolumeModel>();
-  readonly allSeries = input.required<readonly SeriesModel[]>();
-  readonly allVolumeTags = input.required<readonly VolumeTagModel[]>();
+export class VolumeFormComponent extends ModalForm<
+  VolumeFormInputs,
+  CreateVolumeModel | UpdateVolumeModel
+> {
+  readonly volume = model.required<Partial<CreateVolumeModel> | UpdateVolumeModel>();
+  readonly allSeries = model.required<readonly SeriesModel[]>();
+  readonly allVolumeTags = model.required<readonly VolumeTagModel[]>();
 
   readonly saved = output<CreateVolumeModel | UpdateVolumeModel>();
+
+  setInputs(inputs: VolumeFormInputs): void {
+    this.volume.set(inputs.volume);
+    this.allSeries.set(inputs.allSeries);
+    this.allVolumeTags.set(inputs.allVolumeTags);
+  }
 
   private readonly lastValidVolume = signal<Partial<CreateVolumeModel> | UpdateVolumeModel | null>(
     null,
@@ -83,6 +100,8 @@ export class VolumeFormComponent {
   });
 
   constructor() {
+    super();
+
     effect(() => {
       const v = this.volume();
 

@@ -14,7 +14,9 @@ export class ConfirmationPromptComponent {
   readonly open = input.required<boolean>();
   readonly loading = input.required<boolean>();
   readonly prompt = input.required<string>();
+  readonly errors = input<readonly unknown[]>([]);
 
   readonly confirmed = output<void>();
   readonly cancelled = output<void>();
+  readonly errorDismissed = output<unknown>();
 }

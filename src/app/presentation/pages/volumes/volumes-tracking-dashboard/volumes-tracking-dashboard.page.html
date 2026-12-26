@@ -150,39 +150,3 @@
     }
   }
 </div>
-
-<app-confirmation-prompt
-  [open]="showDeleteVolumeConfirmation()"
-  [loading]="deletingVolume()"
-  [prompt]="'pages.volumes.tracking-dashboard.delete-volume-prompt' | translate"
-  (confirmed)="confirmDelete()"
-  (cancelled)="cancelDelete()"
-></app-confirmation-prompt>
-
-<app-confirmation-prompt
-  [open]="showMarkAsDeliveredConfirmation()"
-  [loading]="savingVolume()"
-  [prompt]="'pages.volumes.tracking-dashboard.mark-delivered-prompt' | translate"
-  (confirmed)="confirmMarkAsDelivered()"
-  (cancelled)="cancelMarkAsDelivered()"
-></app-confirmation-prompt>
-
-<app-purchase-method-dialog
-  [open]="showPurchaseMethodDialog()"
-  [loading]="savingVolume()"
-  (confirmed)="onConfirmedMarkVolumeAsBought($event)"
-  (cancelled)="onCancelledMarkVolumeAsBought()"
-></app-purchase-method-dialog>
-
-<app-modal-dialog
-  [open]="showVolumeFormDialog() && volumeToUpdate() !== undefined"
-  [loading]="savingVolume()"
-  (closed)="onCancelledEditVolume()"
->
-  <app-volume-form
-    [volume]="volumeToUpdate()!"
-    [allSeries]="allSeriesForAddingVolume()!"
-    [allVolumeTags]="(volumeTags$ | async) ?? []"
-    (saved)="onVolumeSaved($event)"
-  ></app-volume-form>
-</app-modal-dialog>

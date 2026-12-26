@@ -3,7 +3,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { heroXMark } from '@ng-icons/heroicons/outline';
 
 import { ErrorTranslatePipe } from '../../../../core/pipes/error-translate.pipe';
-import { NotificationService } from '../../../../core/services/notification.service';
+import { NotificationService } from '../../../services/notification/notification.service';
 
 @Component({
   selector: 'app-notification-toast',

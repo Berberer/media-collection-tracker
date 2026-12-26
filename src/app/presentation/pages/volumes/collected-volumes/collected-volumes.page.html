@@ -85,24 +85,3 @@
     }
   }
 </div>
-
-<app-confirmation-prompt
-  [open]="showDeleteVolumeConfirmation()"
-  [loading]="deletingVolume()"
-  [prompt]="'pages.volumes.collected.delete-volume-prompt' | translate"
-  (confirmed)="confirmDelete()"
-  (cancelled)="cancelDelete()"
-></app-confirmation-prompt>
-
-<app-modal-dialog
-  [open]="showVolumeFormDialog() && volumeToUpdate() !== undefined"
-  [loading]="savingVolume()"
-  (closed)="onCancelledEditVolume()"
->
-  <app-volume-form
-    [volume]="volumeToUpdate()!"
-    [allSeries]="allSeriesForAddingVolume()!"
-    [allVolumeTags]="(volumeTags$ | async) ?? []"
-    (saved)="onVolumeSaved($event)"
-  ></app-volume-form>
-</app-modal-dialog>

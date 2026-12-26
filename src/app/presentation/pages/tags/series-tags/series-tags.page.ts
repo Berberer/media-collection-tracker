@@ -7,7 +7,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   Actions,
   ofActionCompleted,
@@ -18,56 +18,45 @@ import {
 } from '@ngxs/store';
 import { filter, Subject, takeUntil } from 'rxjs';
 
-import { BaseError, markAsHandled } from '../../../../core/errors';
 import { TitleService } from '../../../../core/services/title.service';
 import { CreateSeriesTagModel } from '../../../../features/tags/model/create.series-tag.model';
+import { CreateVolumeTagModel } from '../../../../features/tags/model/create.volume-tag.model';
 import { SeriesTagModel } from '../../../../features/tags/model/series-tag.model';
 import { SeriesTags } from '../../../../features/tags/state/tags.state.actions';
 import { TagsStateSelectors } from '../../../../features/tags/state/tags.state.selectors';
-import { ConfirmationPromptComponent } from '../../../components/core/confirmation-prompt/confirmation-prompt.component';
-import { ModalDialogComponent } from '../../../components/core/modal-dialog/modal-dialog.component';
 import { TagBadgeComponent } from '../../../components/tags/tag-badge/tag-badge.component';
 import {
   TagCreationFormComponent,
   TagType,
 } from '../../../components/tags/tag-creation-form/tag-creation-form.component';
+import { ModalService } from '../../../services/modal/modal.service';
+import { ConfirmationHandle, ModalHandle } from '../../../services/modal/modal.types';
 
 @Component({
   selector: 'app-series-tags-page',
   templateUrl: './series-tags.page.html',
   styleUrl: './series-tags.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    CommonModule,
-    TranslatePipe,
-    ModalDialogComponent,
-    TagCreationFormComponent,
-    TagBadgeComponent,
-    ConfirmationPromptComponent,
-  ],
+  imports: [CommonModule, TranslatePipe, TagBadgeComponent],
 })
 export class SeriesTagsPage implements OnInit, OnDestroy {
   private readonly title = inject(TitleService);
+  private readonly translate = inject(TranslateService);
 
   private readonly store = inject(Store);
   private readonly actions$ = inject(Actions);
+  private readonly modals = inject(ModalService);
 
   private readonly ngUnsubscribe = new Subject<void>();
+
+  private tagHandle: ModalHandle<CreateSeriesTagModel | CreateVolumeTagModel> | null = null;
+  private deleteHandle: ConfirmationHandle | null = null;
 
   readonly seriesTags$ = this.store.select(TagsStateSelectors.seriesTags);
 
   readonly tagType = TagType.SERIES;
 
-  readonly seriesTag = signal<SeriesTagModel | null>(null);
-
   readonly loadingSeriesTags = signal(false);
-  readonly savingSeriesTag = signal(false);
-  readonly deletingSeriesTag = signal(false);
-
-  readonly showSeriesTagFormModal = signal(false);
-  readonly showDeleteSeriesTagConfirmation = signal(false);
-
-  readonly errors = signal<BaseError[]>([]);
 
   constructor() {
     this.title.setTitleByTranslation('titles.tags.series');
@@ -79,6 +68,11 @@ export class SeriesTagsPage implements OnInit, OnDestroy {
     this.setUpDeleteSeriesTagActionHandlers();
 
     this.store.dispatch(SeriesTags.GetAll);
+  }
+
+  ngOnDestroy(): void {
+    this.ngUnsubscribe.next();
+    this.ngUnsubscribe.complete();
   }
 
   private setUpGetAllSeriesTagsActionHandlers(): void {
@@ -98,87 +92,58 @@ export class SeriesTagsPage implements OnInit, OnDestroy {
   private setUpCreateSeriesTagActionHandlers(): void {
     this.actions$
       .pipe(ofActionDispatched(SeriesTags.Create), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => {
-        this.savingSeriesTag.set(true);
-        this.errors.set([]);
-      });
-
-    this.actions$
-      .pipe(ofActionCompleted(SeriesTags.Create), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.savingSeriesTag.set(false));
+      .subscribe(() => this.tagHandle?.setLoading(true));
 
     this.actions$
       .pipe(ofActionSuccessful(SeriesTags.Create), takeUntil(this.ngUnsubscribe))
       .subscribe(() => {
-        this.showSeriesTagFormModal.set(false);
-        this.errors.set([]);
+        this.tagHandle?.succeed();
+        this.tagHandle = null;
       });
 
     this.actions$
       .pipe(ofActionErrored(SeriesTags.Create), takeUntil(this.ngUnsubscribe))
-      .subscribe(({ result }) => {
-        this.savingSeriesTag.set(false);
-        if (result.error && result.error instanceof BaseError) {
-          markAsHandled(result.error);
-          this.errors.set([result.error]);
-        }
-      });
+      .subscribe(({ result }) => this.tagHandle?.fail(result.error));
   }
 
   private setUpDeleteSeriesTagActionHandlers(): void {
     this.actions$
       .pipe(ofActionDispatched(SeriesTags.Delete), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.deletingSeriesTag.set(true));
-
-    this.actions$
-      .pipe(ofActionCompleted(SeriesTags.Delete), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.deletingSeriesTag.set(false));
+      .subscribe(() => this.deleteHandle?.setLoading(true));
 
     this.actions$
       .pipe(ofActionSuccessful(SeriesTags.Delete), takeUntil(this.ngUnsubscribe))
       .subscribe(() => {
-        this.showDeleteSeriesTagConfirmation.set(false);
-        this.seriesTag.set(null);
+        this.deleteHandle?.succeed();
+        this.deleteHandle = null;
       });
-  }
 
-  ngOnDestroy(): void {
-    this.ngUnsubscribe.next();
-    this.ngUnsubscribe.complete();
-  }
-
-  onCloseSeriesTagModal(): void {
-    this.showSeriesTagFormModal.set(false);
-    this.errors.set([]);
+    this.actions$
+      .pipe(ofActionErrored(SeriesTags.Delete), takeUntil(this.ngUnsubscribe))
+      .subscribe(() => this.deleteHandle?.setLoading(false));
   }
 
   onCreateSeriesTag(): void {
-    this.showSeriesTagFormModal.set(true);
-    this.errors.set([]);
-  }
+    const handle = this.modals.open(TagCreationFormComponent, { tagType: this.tagType });
+    this.tagHandle = handle;
 
-  onDismissError(error: BaseError): void {
-    this.errors.update((currentErrors) => currentErrors.filter((e) => e !== error));
-  }
-
-  onSaveSeriesTag(tag: CreateSeriesTagModel): void {
-    this.store.dispatch(new SeriesTags.Create(tag));
+    handle.events.pipe(takeUntil(this.ngUnsubscribe)).subscribe((event) => {
+      if (event.type === 'saved') {
+        this.store.dispatch(new SeriesTags.Create(event.payload));
+      }
+    });
   }
 
   onDeleteSeriesTag(tag: SeriesTagModel): void {
-    this.seriesTag.set(tag);
-    this.showDeleteSeriesTagConfirmation.set(true);
-  }
+    const handle = this.modals.confirm({
+      prompt: String(this.translate.instant('pages.tags.series.delete-tag-prompt')),
+    });
+    this.deleteHandle = handle;
 
-  onConfirmedDeleteSeriesTag(): void {
-    const seriesTag = this.seriesTag();
-    if (seriesTag) {
-      this.store.dispatch(new SeriesTags.Delete(seriesTag.id));
-    }
-  }
-
-  onCancelledDeleteSeriesTag(): void {
-    this.showDeleteSeriesTagConfirmation.set(false);
-    this.seriesTag.set(null);
+    handle.events.pipe(takeUntil(this.ngUnsubscribe)).subscribe((event) => {
+      if (event.type === 'saved') {
+        this.store.dispatch(new SeriesTags.Delete(tag.id));
+      }
+    });
   }
 }

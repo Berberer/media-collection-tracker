@@ -1,7 +1,7 @@
 import { inject, Service } from '@angular/core';
 import { NgxsUnhandledErrorHandler } from '@ngxs/store';
 
-import { NotificationService } from '../services/notification.service';
+import { NotificationService } from '../../presentation/services/notification/notification.service';
 import { isHandled, logError } from './error.utils';
 
 @Service()
