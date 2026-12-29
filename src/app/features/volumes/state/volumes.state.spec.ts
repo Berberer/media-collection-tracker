@@ -7,8 +7,8 @@ import { VolumeModel } from '../model/volume.model';
 import { CreateVolumeUseCase } from '../use-cases/create.volume.use-case';
 import { DeleteVolumeUseCase } from '../use-cases/delete.volume.use-case';
 import { GetCollectedVolumesUseCase } from '../use-cases/get-collected.volumes.use-case';
-import { GetInDeliveryVolumeUseCase } from '../use-cases/get-in-delivery.volume.use-case';
 import { GetMissingVolumeUseCase } from '../use-cases/get-missing.volume.use-case';
+import { GetPurchasedVolumesUseCase } from '../use-cases/get-purchased.volumes.use-case';
 import { GetReleasedVolumeUseCase } from '../use-cases/get-released.volume.use-case';
 import { GetUpcomingVolumeUseCase } from '../use-cases/get-upcoming.volume.use-case';
 import { UpdateVolumeUseCase } from '../use-cases/update.volume.use-case';
@@ -30,7 +30,7 @@ describe('VolumesState', () => {
   let store: Store;
   let getMissingVolumesUseCase: jest.Mocked<GetMissingVolumeUseCase>;
   let getBySeriesVolumeUseCase: jest.Mocked<GetBySeriesVolumeUseCase>;
-  let getInDeliveryVolumesUseCase: jest.Mocked<GetInDeliveryVolumeUseCase>;
+  let getPurchasedVolumesUseCase: jest.Mocked<GetPurchasedVolumesUseCase>;
   let getReleasedVolumesUseCase: jest.Mocked<GetReleasedVolumeUseCase>;
   let getUpcomingVolumesUseCase: jest.Mocked<GetUpcomingVolumeUseCase>;
   let getCollectedVolumesUseCase: jest.Mocked<GetCollectedVolumesUseCase>;
@@ -71,9 +71,9 @@ describe('VolumesState', () => {
       execute: jest.fn().mockResolvedValue(mockVolumes),
     } as unknown as GetBySeriesVolumeUseCase;
 
-    const mockGetInDeliveryVolumesUseCase = {
+    const mockGetPurchasedVolumesUseCase = {
       execute: jest.fn().mockResolvedValue([]),
-    } as unknown as GetInDeliveryVolumeUseCase;
+    } as unknown as GetPurchasedVolumesUseCase;
 
     const mockGetReleasedVolumesUseCase = {
       execute: jest.fn().mockResolvedValue([]),
@@ -130,7 +130,7 @@ describe('VolumesState', () => {
       providers: [
         { provide: GetMissingVolumeUseCase, useValue: mockGetMissingVolumesUseCase },
         { provide: GetBySeriesVolumeUseCase, useValue: mockGetBySeriesVolumeUseCase },
-        { provide: GetInDeliveryVolumeUseCase, useValue: mockGetInDeliveryVolumesUseCase },
+        { provide: GetPurchasedVolumesUseCase, useValue: mockGetPurchasedVolumesUseCase },
         { provide: GetReleasedVolumeUseCase, useValue: mockGetReleasedVolumesUseCase },
         { provide: GetUpcomingVolumeUseCase, useValue: mockGetUpcomingVolumesUseCase },
         { provide: GetCollectedVolumesUseCase, useValue: mockGetCollectedVolumesUseCase },
@@ -148,9 +148,9 @@ describe('VolumesState', () => {
     getBySeriesVolumeUseCase = TestBed.inject(
       GetBySeriesVolumeUseCase,
     ) as jest.Mocked<GetBySeriesVolumeUseCase>;
-    getInDeliveryVolumesUseCase = TestBed.inject(
-      GetInDeliveryVolumeUseCase,
-    ) as jest.Mocked<GetInDeliveryVolumeUseCase>;
+    getPurchasedVolumesUseCase = TestBed.inject(
+      GetPurchasedVolumesUseCase,
+    ) as jest.Mocked<GetPurchasedVolumesUseCase>;
     getReleasedVolumesUseCase = TestBed.inject(
       GetReleasedVolumeUseCase,
     ) as jest.Mocked<GetReleasedVolumeUseCase>;
@@ -201,13 +201,13 @@ describe('VolumesState', () => {
       await firstValueFrom(store.dispatch(new Volumes.GetVolumesOfSeries('1')));
 
       const missingVolumes = store.selectSnapshot(VolumesStateSelectors.missingVolumes);
-      const inDeliveryVolumes = store.selectSnapshot(VolumesStateSelectors.inDeliveryVolumes);
+      const purchasedVolumes = store.selectSnapshot(VolumesStateSelectors.purchasedVolumes);
       const releasedVolumes = store.selectSnapshot(VolumesStateSelectors.releasedVolumes);
       const upcomingVolumes = store.selectSnapshot(VolumesStateSelectors.upcomingVolumes);
       const collectedVolumes = store.selectSnapshot(VolumesStateSelectors.collectedVolumes);
 
       expect(missingVolumes).toEqual([]);
-      expect(inDeliveryVolumes).toEqual([]);
+      expect(purchasedVolumes).toEqual([]);
       expect(releasedVolumes).toEqual([]);
       expect(upcomingVolumes).toEqual([]);
       expect(collectedVolumes).toEqual(new Map());
@@ -222,7 +222,7 @@ describe('VolumesState', () => {
 
       const state = store.selectSnapshot(VolumesStateSelectors.stateModel);
       expect(state.missingVolumes).toEqual(mockVolumes);
-      expect(state.inDeliveryVolumes).toEqual([]);
+      expect(state.purchasedVolumes).toEqual([]);
       expect(state.releasedVolumes).toEqual([]);
       expect(state.upcomingVolumes).toEqual([]);
       expect(state.collectedVolumes).toEqual(new Map());
@@ -250,34 +250,34 @@ describe('VolumesState', () => {
       await firstValueFrom(store.dispatch(new Volumes.GetMissing()));
 
       const currentVolumes = store.selectSnapshot(VolumesStateSelectors.currentVolumes);
-      const inDeliveryVolumes = store.selectSnapshot(VolumesStateSelectors.inDeliveryVolumes);
+      const purchasedVolumes = store.selectSnapshot(VolumesStateSelectors.purchasedVolumes);
       const releasedVolumes = store.selectSnapshot(VolumesStateSelectors.releasedVolumes);
       const upcomingVolumes = store.selectSnapshot(VolumesStateSelectors.upcomingVolumes);
       const collectedVolumes = store.selectSnapshot(VolumesStateSelectors.collectedVolumes);
 
       expect(currentVolumes).toEqual([]);
-      expect(inDeliveryVolumes).toEqual([]);
+      expect(purchasedVolumes).toEqual([]);
       expect(releasedVolumes).toEqual([]);
       expect(upcomingVolumes).toEqual([]);
       expect(collectedVolumes).toEqual(new Map());
     });
   });
 
-  describe('getInDeliveryVolumes', () => {
-    it('should execute GetInDelivery use-case and update inDeliveryVolumes in state', async () => {
-      const inDeliveryVolume = new VolumeModel({
+  describe('getPurchasedVolumes', () => {
+    it('should execute GetPurchased use-case and update purchasedVolumes in state', async () => {
+      const purchasedVolume = new VolumeModel({
         ...mockVolume,
         id: 'in-delivery-1',
         inDelivery: true,
       });
-      getInDeliveryVolumesUseCase.execute.mockResolvedValueOnce([inDeliveryVolume]);
+      getPurchasedVolumesUseCase.execute.mockResolvedValueOnce([purchasedVolume]);
 
-      await firstValueFrom(store.dispatch(new Volumes.GetInDelivery()));
+      await firstValueFrom(store.dispatch(new Volumes.GetPurchased()));
 
-      expect(getInDeliveryVolumesUseCase.execute).toHaveBeenCalledTimes(1);
+      expect(getPurchasedVolumesUseCase.execute).toHaveBeenCalledTimes(1);
 
       const state = store.selectSnapshot(VolumesStateSelectors.stateModel);
-      expect(state.inDeliveryVolumes).toEqual([inDeliveryVolume]);
+      expect(state.purchasedVolumes).toEqual([purchasedVolume]);
       expect(state.missingVolumes).toEqual([]);
       expect(state.releasedVolumes).toEqual([]);
       expect(state.upcomingVolumes).toEqual([]);
@@ -285,39 +285,39 @@ describe('VolumesState', () => {
     });
 
     it('should handle empty in delivery volumes array', async () => {
-      getInDeliveryVolumesUseCase.execute.mockResolvedValueOnce([]);
+      getPurchasedVolumesUseCase.execute.mockResolvedValueOnce([]);
 
-      await firstValueFrom(store.dispatch(new Volumes.GetInDelivery()));
+      await firstValueFrom(store.dispatch(new Volumes.GetPurchased()));
 
-      expect(getInDeliveryVolumesUseCase.execute).toHaveBeenCalledTimes(1);
+      expect(getPurchasedVolumesUseCase.execute).toHaveBeenCalledTimes(1);
 
       const state = store.selectSnapshot(VolumesStateSelectors.stateModel);
-      expect(state.inDeliveryVolumes).toEqual([]);
+      expect(state.purchasedVolumes).toEqual([]);
     });
 
-    it('should update inDeliveryVolumes selector after GetInDelivery action', async () => {
-      const inDeliveryVolume = new VolumeModel({
+    it('should update purchasedVolumes selector after GetPurchased action', async () => {
+      const purchasedVolume = new VolumeModel({
         ...mockVolume,
         id: 'in-delivery-1',
         inDelivery: true,
       });
-      getInDeliveryVolumesUseCase.execute.mockResolvedValueOnce([inDeliveryVolume]);
+      getPurchasedVolumesUseCase.execute.mockResolvedValueOnce([purchasedVolume]);
 
-      await firstValueFrom(store.dispatch(new Volumes.GetInDelivery()));
+      await firstValueFrom(store.dispatch(new Volumes.GetPurchased()));
 
-      const inDeliveryVolumes = store.selectSnapshot(VolumesStateSelectors.inDeliveryVolumes);
-      expect(inDeliveryVolumes).toEqual([inDeliveryVolume]);
+      const purchasedVolumes = store.selectSnapshot(VolumesStateSelectors.purchasedVolumes);
+      expect(purchasedVolumes).toEqual([purchasedVolume]);
     });
 
     it('should not affect other volume lists when getting in delivery volumes', async () => {
-      const inDeliveryVolume = new VolumeModel({
+      const purchasedVolume = new VolumeModel({
         ...mockVolume,
         id: 'in-delivery-1',
         inDelivery: true,
       });
-      getInDeliveryVolumesUseCase.execute.mockResolvedValueOnce([inDeliveryVolume]);
+      getPurchasedVolumesUseCase.execute.mockResolvedValueOnce([purchasedVolume]);
 
-      await firstValueFrom(store.dispatch(new Volumes.GetInDelivery()));
+      await firstValueFrom(store.dispatch(new Volumes.GetPurchased()));
 
       const currentVolumes = store.selectSnapshot(VolumesStateSelectors.currentVolumes);
       const missingVolumes = store.selectSnapshot(VolumesStateSelectors.missingVolumes);
@@ -351,7 +351,7 @@ describe('VolumesState', () => {
       const state = store.selectSnapshot(VolumesStateSelectors.stateModel);
       expect(state.releasedVolumes).toEqual([releasedVolume]);
       expect(state.missingVolumes).toEqual([]);
-      expect(state.inDeliveryVolumes).toEqual([]);
+      expect(state.purchasedVolumes).toEqual([]);
       expect(state.upcomingVolumes).toEqual([]);
       expect(state.collectedVolumes).toEqual(new Map());
     });
@@ -397,13 +397,13 @@ describe('VolumesState', () => {
 
       const currentVolumes = store.selectSnapshot(VolumesStateSelectors.currentVolumes);
       const missingVolumes = store.selectSnapshot(VolumesStateSelectors.missingVolumes);
-      const inDeliveryVolumes = store.selectSnapshot(VolumesStateSelectors.inDeliveryVolumes);
+      const purchasedVolumes = store.selectSnapshot(VolumesStateSelectors.purchasedVolumes);
       const upcomingVolumes = store.selectSnapshot(VolumesStateSelectors.upcomingVolumes);
       const collectedVolumes = store.selectSnapshot(VolumesStateSelectors.collectedVolumes);
 
       expect(currentVolumes).toEqual([]);
       expect(missingVolumes).toEqual([]);
-      expect(inDeliveryVolumes).toEqual([]);
+      expect(purchasedVolumes).toEqual([]);
       expect(upcomingVolumes).toEqual([]);
       expect(collectedVolumes).toEqual(new Map());
     });
@@ -427,7 +427,7 @@ describe('VolumesState', () => {
       const state = store.selectSnapshot(VolumesStateSelectors.stateModel);
       expect(state.upcomingVolumes).toEqual([upcomingVolume]);
       expect(state.missingVolumes).toEqual([]);
-      expect(state.inDeliveryVolumes).toEqual([]);
+      expect(state.purchasedVolumes).toEqual([]);
       expect(state.releasedVolumes).toEqual([]);
       expect(state.collectedVolumes).toEqual(new Map());
     });
@@ -473,13 +473,13 @@ describe('VolumesState', () => {
 
       const currentVolumes = store.selectSnapshot(VolumesStateSelectors.currentVolumes);
       const missingVolumes = store.selectSnapshot(VolumesStateSelectors.missingVolumes);
-      const inDeliveryVolumes = store.selectSnapshot(VolumesStateSelectors.inDeliveryVolumes);
+      const purchasedVolumes = store.selectSnapshot(VolumesStateSelectors.purchasedVolumes);
       const releasedVolumes = store.selectSnapshot(VolumesStateSelectors.releasedVolumes);
       const collectedVolumes = store.selectSnapshot(VolumesStateSelectors.collectedVolumes);
 
       expect(currentVolumes).toEqual([]);
       expect(missingVolumes).toEqual([]);
-      expect(inDeliveryVolumes).toEqual([]);
+      expect(purchasedVolumes).toEqual([]);
       expect(releasedVolumes).toEqual([]);
       expect(collectedVolumes).toEqual(new Map());
     });
@@ -504,7 +504,7 @@ describe('VolumesState', () => {
       const state = store.selectSnapshot(VolumesStateSelectors.stateModel);
       expect(state.collectedVolumes.size).toBe(1);
       expect(state.missingVolumes).toEqual([]);
-      expect(state.inDeliveryVolumes).toEqual([]);
+      expect(state.purchasedVolumes).toEqual([]);
       expect(state.releasedVolumes).toEqual([]);
       expect(state.upcomingVolumes).toEqual([]);
     });
@@ -550,13 +550,13 @@ describe('VolumesState', () => {
 
       const currentVolumes = store.selectSnapshot(VolumesStateSelectors.currentVolumes);
       const missingVolumes = store.selectSnapshot(VolumesStateSelectors.missingVolumes);
-      const inDeliveryVolumes = store.selectSnapshot(VolumesStateSelectors.inDeliveryVolumes);
+      const purchasedVolumes = store.selectSnapshot(VolumesStateSelectors.purchasedVolumes);
       const releasedVolumes = store.selectSnapshot(VolumesStateSelectors.releasedVolumes);
       const upcomingVolumes = store.selectSnapshot(VolumesStateSelectors.upcomingVolumes);
 
       expect(currentVolumes).toEqual([]);
       expect(missingVolumes).toEqual([]);
-      expect(inDeliveryVolumes).toEqual([]);
+      expect(purchasedVolumes).toEqual([]);
       expect(releasedVolumes).toEqual([]);
       expect(upcomingVolumes).toEqual([]);
     });
@@ -590,7 +590,7 @@ describe('VolumesState', () => {
       expect(state.missingVolumes[0].id).toBe('new-volume-id');
     });
 
-    it('should add volume to inDeliveryVolumes when in delivery', async () => {
+    it('should add volume to purchasedVolumes when in delivery', async () => {
       const createModel = new CreateVolumeModel({
         series: mockSeries,
         sequenceNumber: 2,
@@ -610,8 +610,8 @@ describe('VolumesState', () => {
       await firstValueFrom(store.dispatch(new Volumes.Create(createModel)));
 
       const state = store.selectSnapshot(VolumesStateSelectors.stateModel);
-      expect(state.inDeliveryVolumes).toHaveLength(1);
-      expect(state.inDeliveryVolumes[0].id).toBe('new-volume-id');
+      expect(state.purchasedVolumes).toHaveLength(1);
+      expect(state.purchasedVolumes[0].id).toBe('new-volume-id');
     });
 
     it('should add volume to collectedVolumes when collected', async () => {
@@ -656,7 +656,7 @@ describe('VolumesState', () => {
 
       const state = store.selectSnapshot(VolumesStateSelectors.stateModel);
       expect(state.missingVolumes).toEqual([]);
-      expect(state.inDeliveryVolumes).toEqual([]);
+      expect(state.purchasedVolumes).toEqual([]);
       expect(state.collectedVolumes).toEqual(new Map());
     });
 
@@ -814,7 +814,7 @@ describe('VolumesState', () => {
       expect(state.missingVolumes[0].id).toBe('new-volume-id');
     });
 
-    it('should add volume to inDeliveryVolumes when in delivery', async () => {
+    it('should add volume to purchasedVolumes when in delivery', async () => {
       const createSeriesVolumeModel = new CreateSeriesVolumeModel({
         sequenceNumber: 2,
         shoppingLink: null,
@@ -841,8 +841,8 @@ describe('VolumesState', () => {
       );
 
       const state = store.selectSnapshot(VolumesStateSelectors.stateModel);
-      expect(state.inDeliveryVolumes).toHaveLength(1);
-      expect(state.inDeliveryVolumes[0].id).toBe('new-volume-id');
+      expect(state.purchasedVolumes).toHaveLength(1);
+      expect(state.purchasedVolumes[0].id).toBe('new-volume-id');
     });
 
     it('should add volume to collectedVolumes when collected', async () => {
@@ -957,7 +957,7 @@ describe('VolumesState', () => {
 
       const state = store.selectSnapshot(VolumesStateSelectors.stateModel);
       expect(state.missingVolumes).toEqual([]);
-      expect(state.inDeliveryVolumes).toEqual([]);
+      expect(state.purchasedVolumes).toEqual([]);
       expect(state.collectedVolumes).toEqual(new Map());
       expect(state.releasedVolumes).toEqual([]);
       expect(state.upcomingVolumes).toEqual([]);
@@ -1102,7 +1102,7 @@ describe('VolumesState', () => {
       expect(currentVolumes).toEqual([]);
     });
 
-    it('should update inDeliveryVolumes selector after AddVolumeToSeries action for in delivery volume', async () => {
+    it('should update purchasedVolumes selector after AddVolumeToSeries action for in delivery volume', async () => {
       const createSeriesVolumeModel = new CreateSeriesVolumeModel({
         sequenceNumber: 2,
         shoppingLink: null,
@@ -1128,16 +1128,16 @@ describe('VolumesState', () => {
         store.dispatch(new Series.AddVolumeToSeries(mockSeries, createSeriesVolumeModel)),
       );
 
-      const inDeliveryVolumes = store.selectSnapshot(VolumesStateSelectors.inDeliveryVolumes);
-      expect(inDeliveryVolumes).toHaveLength(1);
-      expect(inDeliveryVolumes[0].id).toBe('new-volume-id');
+      const purchasedVolumes = store.selectSnapshot(VolumesStateSelectors.purchasedVolumes);
+      expect(purchasedVolumes).toHaveLength(1);
+      expect(purchasedVolumes[0].id).toBe('new-volume-id');
     });
   });
 
   describe('updateVolume', () => {
     it('should execute Update use-case and update all volume lists', async () => {
       await firstValueFrom(store.dispatch(new Volumes.GetMissing()));
-      await firstValueFrom(store.dispatch(new Volumes.GetInDelivery()));
+      await firstValueFrom(store.dispatch(new Volumes.GetPurchased()));
       await firstValueFrom(store.dispatch(new Volumes.GetReleased()));
       await firstValueFrom(store.dispatch(new Volumes.GetUpcoming()));
       await firstValueFrom(store.dispatch(new Volumes.GetCollected()));
@@ -1160,7 +1160,7 @@ describe('VolumesState', () => {
 
       getMissingVolumesUseCase.execute.mockResolvedValueOnce([updatedVolume]);
       getCollectedVolumesUseCase.execute.mockResolvedValueOnce(new Map());
-      getInDeliveryVolumesUseCase.execute.mockResolvedValueOnce([]);
+      getPurchasedVolumesUseCase.execute.mockResolvedValueOnce([]);
       getReleasedVolumesUseCase.execute.mockResolvedValueOnce([]);
       getUpcomingVolumesUseCase.execute.mockResolvedValueOnce([]);
 
@@ -1215,7 +1215,7 @@ describe('VolumesState', () => {
 
       getMissingVolumesUseCase.execute.mockResolvedValueOnce([updatedVolume]);
       getCollectedVolumesUseCase.execute.mockResolvedValueOnce(new Map());
-      getInDeliveryVolumesUseCase.execute.mockResolvedValueOnce([]);
+      getPurchasedVolumesUseCase.execute.mockResolvedValueOnce([]);
       getReleasedVolumesUseCase.execute.mockResolvedValueOnce([]);
       getUpcomingVolumesUseCase.execute.mockResolvedValueOnce([]);
 
@@ -1246,7 +1246,7 @@ describe('VolumesState', () => {
 
       getMissingVolumesUseCase.execute.mockResolvedValueOnce([updatedVolume]);
       getCollectedVolumesUseCase.execute.mockResolvedValueOnce(new Map());
-      getInDeliveryVolumesUseCase.execute.mockResolvedValueOnce([]);
+      getPurchasedVolumesUseCase.execute.mockResolvedValueOnce([]);
       getReleasedVolumesUseCase.execute.mockResolvedValueOnce([]);
       getUpcomingVolumesUseCase.execute.mockResolvedValueOnce([]);
 
@@ -1289,7 +1289,7 @@ describe('VolumesState', () => {
 
       getMissingVolumesUseCase.execute.mockResolvedValueOnce([updatedVolume]);
       getCollectedVolumesUseCase.execute.mockResolvedValueOnce(new Map());
-      getInDeliveryVolumesUseCase.execute.mockResolvedValueOnce([]);
+      getPurchasedVolumesUseCase.execute.mockResolvedValueOnce([]);
       getReleasedVolumesUseCase.execute.mockResolvedValueOnce([]);
       getUpcomingVolumesUseCase.execute.mockResolvedValueOnce([]);
 
@@ -1305,7 +1305,7 @@ describe('VolumesState', () => {
     it('should execute Delete use-case and remove volume from all lists', async () => {
       await firstValueFrom(store.dispatch(new Volumes.GetVolumesOfSeries('1')));
       await firstValueFrom(store.dispatch(new Volumes.GetMissing()));
-      await firstValueFrom(store.dispatch(new Volumes.GetInDelivery()));
+      await firstValueFrom(store.dispatch(new Volumes.GetPurchased()));
       await firstValueFrom(store.dispatch(new Volumes.GetReleased()));
       await firstValueFrom(store.dispatch(new Volumes.GetUpcoming()));
       await firstValueFrom(store.dispatch(new Volumes.GetCollected()));
@@ -1320,7 +1320,7 @@ describe('VolumesState', () => {
       const state = store.selectSnapshot(VolumesStateSelectors.stateModel);
       expect(state.currentVolumesContext.volumes).toHaveLength(0);
       expect(state.missingVolumes).toHaveLength(0);
-      expect(state.inDeliveryVolumes).toHaveLength(0);
+      expect(state.purchasedVolumes).toHaveLength(0);
       expect(state.releasedVolumes).toHaveLength(0);
       expect(state.upcomingVolumes).toHaveLength(0);
       expect(state.collectedVolumes).toEqual(new Map());
@@ -1352,7 +1352,7 @@ describe('VolumesState', () => {
         ...mockVolume,
         id: 'current-1',
       });
-      const inDeliveryVolume = new VolumeModel({
+      const purchasedVolume = new VolumeModel({
         ...mockVolume,
         id: 'in-delivery-1',
         inDelivery: true,
@@ -1374,14 +1374,14 @@ describe('VolumesState', () => {
 
       getMissingVolumesUseCase.execute.mockResolvedValueOnce([mockVolume]);
       getBySeriesVolumeUseCase.execute.mockResolvedValueOnce([currentVolume]);
-      getInDeliveryVolumesUseCase.execute.mockResolvedValueOnce([inDeliveryVolume]);
+      getPurchasedVolumesUseCase.execute.mockResolvedValueOnce([purchasedVolume]);
       getReleasedVolumesUseCase.execute.mockResolvedValueOnce([releasedVolume]);
       getUpcomingVolumesUseCase.execute.mockResolvedValueOnce([upcomingVolume]);
       getCollectedVolumesUseCase.execute.mockResolvedValueOnce(new Map());
 
       await firstValueFrom(store.dispatch(new Volumes.GetVolumesOfSeries('1')));
       await firstValueFrom(store.dispatch(new Volumes.GetMissing()));
-      await firstValueFrom(store.dispatch(new Volumes.GetInDelivery()));
+      await firstValueFrom(store.dispatch(new Volumes.GetPurchased()));
       await firstValueFrom(store.dispatch(new Volumes.GetReleased()));
       await firstValueFrom(store.dispatch(new Volumes.GetUpcoming()));
       await firstValueFrom(store.dispatch(new Volumes.GetCollected()));
@@ -1396,7 +1396,7 @@ describe('VolumesState', () => {
         seriesId: '1',
         volumes: [currentVolume],
       });
-      expect(state.inDeliveryVolumes).toEqual([inDeliveryVolume]);
+      expect(state.purchasedVolumes).toEqual([purchasedVolume]);
       expect(state.releasedVolumes).toEqual([releasedVolume]);
       expect(state.upcomingVolumes).toEqual([upcomingVolume]);
     });

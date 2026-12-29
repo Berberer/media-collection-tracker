@@ -1,8 +1,29 @@
 import { computed, Service, signal } from '@angular/core';
 
+import { LabeledGroup } from '../../../../../core/typing-utilities/labeled-group';
 import { VolumeTagModel } from '../../../../../features/tags/model/volume-tag.model';
 import { VolumeModel } from '../../../../../features/volumes/model/volume.model';
 import { SortDirection } from '../../../core/sort-button/sort-button.component';
+
+/**
+ * The table's internal, normalized form of a volume group: the single shape the template
+ * renders. Callers may pass flat input (see {@link VolumesTableInput}), which the service
+ * wraps into one synthetic, headerless group during normalization, so the label is
+ * nullable here even though {@link LabeledGroup} (the grouped input shape) always has one.
+ * A null label renders no group header row.
+ */
+export interface VolumeTableGroup {
+  label: string | null;
+  items: readonly VolumeModel[];
+}
+
+/**
+ * What the table accepts as input: either a flat list of volumes (rendered as before,
+ * without any group header) or a list of labeled groups, each rendered under its own
+ * full-width header row. Both shapes are normalized to {@link VolumeTableGroup}s so the
+ * template has a single rendering path.
+ */
+export type VolumesTableInput = readonly VolumeModel[] | readonly LabeledGroup<VolumeModel>[];
 
 export enum SortableColumn {
   SERIES_NAME = 'SERIES_NAME',
@@ -13,7 +34,7 @@ export enum SortableColumn {
 
 @Service()
 export class VolumesTableDataService {
-  readonly volumes = signal<readonly VolumeModel[]>([]);
+  readonly volumeGroups = signal<readonly VolumeTableGroup[]>([]);
   readonly volumeTags = signal<readonly VolumeTagModel[]>([]);
 
   readonly sortColumn = signal<SortableColumn | null>(null);
@@ -38,7 +59,9 @@ export class VolumesTableDataService {
   );
 
   readonly availableSeriesNames = computed(() => {
-    const names = new Set(this.volumes().map((v) => v.series.name));
+    const names = new Set(
+      this.volumeGroups().flatMap((group) => group.items.map((v) => v.series.name)),
+    );
     return Array.from(names).sort();
   });
 
@@ -46,18 +69,30 @@ export class VolumesTableDataService {
     return [...this.volumeTags()].sort((a, b) => a.label.localeCompare(b.label));
   });
 
-  readonly filteredAndSortedVolumes = computed(() => {
-    let volumes = this.volumes();
+  readonly filteredAndSortedVolumeGroups = computed<readonly VolumeTableGroup[]>(() => {
+    return (
+      this.volumeGroups()
+        .map((group) => ({
+          label: group.label,
+          items: this.filterAndSortVolumes(group.items),
+        }))
+        // Empty groups render neither header nor rows.
+        .filter((group) => group.items.length > 0)
+    );
+  });
+
+  private filterAndSortVolumes(volumes: readonly VolumeModel[]): readonly VolumeModel[] {
+    let result = volumes;
 
     // Filtering
     const seriesFilters = this.filteredSeriesNames();
     if (seriesFilters.size > 0) {
-      volumes = volumes.filter((v) => seriesFilters.has(v.series.name));
+      result = result.filter((v) => seriesFilters.has(v.series.name));
     }
 
     const tagFilters = this.filteredTagIds();
     if (tagFilters.size > 0) {
-      volumes = volumes.filter((v) => v.volumeTags.some((tag) => tagFilters.has(tag.id)));
+      result = result.filter((v) => v.volumeTags.some((tag) => tagFilters.has(tag.id)));
     }
 
     // Sorting
@@ -65,7 +100,7 @@ export class VolumesTableDataService {
       const column = this.sortColumn()!;
       const direction = this.sortDirections()[column];
 
-      volumes = [...volumes].sort((a, b) => {
+      result = [...result].sort((a, b) => {
         if (column === SortableColumn.SERIES_NAME) {
           const compareName = a.series.name.localeCompare(b.series.name);
           if (compareName !== 0) {
@@ -86,8 +121,8 @@ export class VolumesTableDataService {
       });
     }
 
-    return volumes;
-  });
+    return result;
+  }
 
   private compareDates(d1: Date | null, d2: Date | null, direction: SortDirection): number {
     // If one has date and other doesn't, the one without date always comes last
@@ -103,17 +138,41 @@ export class VolumesTableDataService {
   }
 
   initialize(
-    volumes: readonly VolumeModel[],
+    volumes: VolumesTableInput,
     volumeTags: readonly VolumeTagModel[],
     defaultSortColumn: SortableColumn | null,
     defaultSortDirection: SortDirection | null,
   ): void {
-    this.volumes.set(volumes);
+    this.volumeGroups.set(this.normalizeVolumeGroups(volumes));
     this.volumeTags.set(volumeTags);
 
     if (defaultSortColumn !== null && defaultSortDirection !== null) {
       this.updateSort(defaultSortColumn, defaultSortDirection);
     }
+  }
+
+  /**
+   * Distinguishes the two {@link VolumesTableInput} shapes by their first element:
+   * labeled groups carry an `items` field, volumes do not. An empty input is treated as
+   * flat (it normalizes to one headerless group that the filtering step then drops).
+   */
+  private isLabeledGroups(
+    volumes: VolumesTableInput,
+  ): volumes is readonly LabeledGroup<VolumeModel>[] {
+    return volumes.length > 0 && 'items' in volumes[0];
+  }
+
+  /**
+   * Normalizes both input shapes into {@link VolumeTableGroup}s so that filtering,
+   * sorting, and the template deal with exactly one shape.
+   */
+  private normalizeVolumeGroups(volumes: VolumesTableInput): readonly VolumeTableGroup[] {
+    if (this.isLabeledGroups(volumes)) {
+      return volumes;
+    }
+
+    // Flat input becomes a single headerless group (null label renders no header row).
+    return [{ label: null, items: [...volumes] }];
   }
 
   updateSort(column: SortableColumn, direction: SortDirection): void {

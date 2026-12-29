@@ -17,8 +17,8 @@ export namespace Volumes {
     static readonly type = `${ACTION_SCOPE} Get Collected`;
   }
 
-  export class GetInDelivery {
-    static readonly type = `${ACTION_SCOPE} Get In Delivery`;
+  export class GetPurchased {
+    static readonly type = `${ACTION_SCOPE} Get Purchased`;
   }
 
   export class GetReleased {

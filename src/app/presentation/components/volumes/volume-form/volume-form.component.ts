@@ -1,5 +1,13 @@
 import { NgClass } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, model, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  model,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   ChildFieldContext,
@@ -119,6 +127,16 @@ export class VolumeFormComponent extends ModalForm<
       }
     });
   }
+
+  /**
+   * Whether the form's current release date is in the future, in which
+   * case the in-delivery checkbox is labeled "Preordered" instead of
+   * "In delivery". Independent of the purchase state.
+   */
+  readonly hasFutureReleaseDate = computed(() => {
+    const releaseDate = this.volumeFormData().releaseDate;
+    return releaseDate !== null && releaseDate > new Date();
+  });
 
   onSeriesSelected(series: SeriesModel | null): void {
     if (series?.highestVolumeNumber && !series?.singleVolume) {

@@ -8,8 +8,8 @@ import { CreateVolumeUseCase } from '../use-cases/create.volume.use-case';
 import { DeleteVolumeUseCase } from '../use-cases/delete.volume.use-case';
 import { GetBySeriesVolumeUseCase } from '../use-cases/get-by-series.volume.use-case';
 import { GetCollectedVolumesUseCase } from '../use-cases/get-collected.volumes.use-case';
-import { GetInDeliveryVolumeUseCase } from '../use-cases/get-in-delivery.volume.use-case';
 import { GetMissingVolumeUseCase } from '../use-cases/get-missing.volume.use-case';
+import { GetPurchasedVolumesUseCase } from '../use-cases/get-purchased.volumes.use-case';
 import { GetReleasedVolumeUseCase } from '../use-cases/get-released.volume.use-case';
 import { GetUpcomingVolumeUseCase } from '../use-cases/get-upcoming.volume.use-case';
 import { UpdateVolumeUseCase } from '../use-cases/update.volume.use-case';
@@ -22,7 +22,7 @@ import { defaultVolumesState, VolumesStateModel } from './volumes.state.model';
 export class VolumesState {
   private readonly getBySeriesVolumeUseCase = inject(GetBySeriesVolumeUseCase);
   private readonly getMissingVolumesUseCase = inject(GetMissingVolumeUseCase);
-  private readonly getInDeliveryVolumesUseCase = inject(GetInDeliveryVolumeUseCase);
+  private readonly getPurchasedVolumesUseCase = inject(GetPurchasedVolumesUseCase);
   private readonly getReleasedVolumesUseCase = inject(GetReleasedVolumeUseCase);
   private readonly getUpcomingVolumesUseCase = inject(GetUpcomingVolumeUseCase);
   private readonly getCollectedVolumesUseCase = inject(GetCollectedVolumesUseCase);
@@ -54,11 +54,11 @@ export class VolumesState {
     ctx.patchState({ collectedVolumes: new Map(collectedVolumes) });
   }
 
-  @Action(Volumes.GetInDelivery)
-  async getInDeliveryVolumes(ctx: StateContext<VolumesStateModel>): Promise<void> {
-    const inDeliveryVolumes = await this.getInDeliveryVolumesUseCase.execute();
+  @Action(Volumes.GetPurchased)
+  async getPurchasedVolumes(ctx: StateContext<VolumesStateModel>): Promise<void> {
+    const purchasedVolumes = await this.getPurchasedVolumesUseCase.execute();
 
-    ctx.patchState({ inDeliveryVolumes: [...inDeliveryVolumes] });
+    ctx.patchState({ purchasedVolumes: [...purchasedVolumes] });
   }
 
   @Action(Volumes.GetReleased)
@@ -109,13 +109,13 @@ export class VolumesState {
 
       const missingVolumes = await this.getMissingVolumesUseCase.execute();
       const collectedVolumes = await this.getCollectedVolumesUseCase.execute();
-      const inDeliveryVolumes = await this.getInDeliveryVolumesUseCase.execute();
+      const purchasedVolumes = await this.getPurchasedVolumesUseCase.execute();
       const releasedVolumes = await this.getReleasedVolumesUseCase.execute();
       const upcomingVolumes = await this.getUpcomingVolumesUseCase.execute();
 
       ctx.patchState({
         missingVolumes,
-        inDeliveryVolumes,
+        purchasedVolumes,
         releasedVolumes,
         upcomingVolumes,
         collectedVolumes,
@@ -136,7 +136,7 @@ export class VolumesState {
             volumes: removeItem((item) => item.id === id),
           }),
           missingVolumes: removeItem((item) => item.id === id),
-          inDeliveryVolumes: removeItem((item) => item.id === id),
+          purchasedVolumes: removeItem((item) => item.id === id),
           releasedVolumes: removeItem((item) => item.id === id),
           upcomingVolumes: removeItem((item) => item.id === id),
           collectedVolumes,
@@ -188,10 +188,10 @@ export class VolumesState {
       ctx.patchState({ collectedVolumes: new Map(collectedVolumes) });
     }
 
-    if (VolumeStatusUtils.shouldBeInInDeliveryVolumes(createdVolume)) {
+    if (VolumeStatusUtils.shouldBeInPurchasedVolumes(createdVolume)) {
       ctx.setState(
         patch({
-          inDeliveryVolumes: append([createdVolume]),
+          purchasedVolumes: append([createdVolume]),
         }),
       );
     } else if (VolumeStatusUtils.shouldBeInReleasedVolumes(createdVolume)) {

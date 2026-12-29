@@ -104,6 +104,9 @@
         "in-delivery": {
           "label": "In Zustellung"
         },
+        "preordered": {
+          "label": "Vorbestellt"
+        },
         "purchase-date": {
           "label": "Kaufdatum"
         },
@@ -122,7 +125,7 @@
           "reset-sort-tooltip": "Sortierung zurücksetzen",
           "reset-filters-tooltip": "Filter zurücksetzen"
         },
-        "mark-volume-bought-tooltip": "Ausgabe als gekauft markieren",
+        "mark-volume-purchased-tooltip": "Ausgabe als gekauft markieren",
         "mark-volume-delivered-tooltip": "Ausgabe als geliefert markieren"
       },
       "purchase-method-dialog": {
@@ -176,12 +179,16 @@
     "volumes": {
       "tracking-dashboard": {
         "headers": {
-          "in-delivery": "Wird Geliefert",
+          "purchased": "Gekauft",
           "released": "Bereits veröffentlicht",
           "upcoming": "Bevorstehende Veröffentlichungen"
         },
+        "group-labels": {
+          "being-delivered": "In Zustellung",
+          "preordered": "Vorbestellt"
+        },
         "no-volumes-messages": {
-          "in-delivery": "Keine Ausgaben in Zustellung",
+          "purchased": "Keine gekauften Ausgaben",
           "released": "Keine bereits veröffentlichten Ausgaben",
           "upcoming": "Keine Ausgaben werden im ausgewählter Zeitraum veröffentlicht"
         },

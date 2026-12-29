@@ -1,9 +1,18 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   heroArrowPathSolid,
   heroArrowRightEndOnRectangleSolid,
+  heroCalendarDaysSolid,
   heroFunnelSolid,
   heroPencilSolid,
   heroShoppingCartSolid,
@@ -19,11 +28,15 @@ import { SortButtonComponent, SortDirection } from '../../core/sort-button/sort-
 import { SeriesBadgeComponent } from '../../series/series-badge/series-badge.component';
 import { TagAssignmentComponent } from '../../tags/tag-assignment/tag-assignment.component';
 import { TagBadgeComponent } from '../../tags/tag-badge/tag-badge.component';
-import { SortableColumn, VolumesTableDataService } from './services/volumes-table-data.service';
+import {
+  SortableColumn,
+  VolumesTableDataService,
+  VolumesTableInput,
+} from './services/volumes-table-data.service';
 
 export enum VolumeViewMode {
-  IN_DELIVERY = 'IN_DELIVERY',
-  NOT_BOUGHT = 'NOT_BOUGHT',
+  PURCHASED = 'PURCHASED',
+  NOT_PURCHASED = 'NOT_PURCHASED',
   COLLECTED = 'COLLECTED',
   SERIES_DETAILS = 'SERIES_DETAILS',
 }
@@ -46,6 +59,7 @@ export enum VolumeViewMode {
     VolumesTableDataService,
     provideIcons({
       heroArrowPathSolid,
+      heroCalendarDaysSolid,
       heroShoppingCartSolid,
       heroArrowRightEndOnRectangleSolid,
       heroPencilSolid,
@@ -58,7 +72,7 @@ export enum VolumeViewMode {
 export class VolumesTableComponent {
   private readonly dataService = inject(VolumesTableDataService);
 
-  readonly volumes = input.required<readonly VolumeModel[]>();
+  readonly volumes = input.required<VolumesTableInput>();
   readonly volumeTags = input.required<readonly VolumeTagModel[]>();
   readonly defaultSortColumn = input<SortableColumn | null>(null);
   readonly defaultSortDirection = input<SortDirection | null>(null);
@@ -72,7 +86,7 @@ export class VolumesTableComponent {
     volume: VolumeModel;
     tag: VolumeTagModel;
   }>();
-  readonly volumeMarkedAsBought = output<VolumeModel>();
+  readonly volumeMarkedAsPurchased = output<VolumeModel>();
   readonly volumeMarkedAsDelivered = output<VolumeModel>();
   readonly volumeEdited = output<VolumeModel>();
   readonly volumeDeleted = output<VolumeModel>();
@@ -86,7 +100,16 @@ export class VolumesTableComponent {
   readonly filterApplied = this.dataService.filterApplied;
   readonly availableSeriesNames = this.dataService.availableSeriesNames;
   readonly availableTags = this.dataService.availableTags;
-  readonly filteredAndSortedVolumes = this.dataService.filteredAndSortedVolumes;
+  readonly filteredAndSortedVolumeGroups = this.dataService.filteredAndSortedVolumeGroups;
+
+  /** Number of table columns a group header row spans, depending on the visible columns. */
+  readonly groupHeaderColspan = computed(() => {
+    const mode = this.viewMode();
+    const showsSeriesName =
+      mode === VolumeViewMode.PURCHASED || mode === VolumeViewMode.NOT_PURCHASED;
+    const showsPurchaseDate = mode !== VolumeViewMode.NOT_PURCHASED;
+    return 4 + (showsSeriesName ? 1 : 0) + (showsPurchaseDate ? 1 : 0);
+  });
 
   readonly updateSort = this.dataService.updateSort.bind(this.dataService);
   readonly toggleSeriesFilter = this.dataService.toggleSeriesFilter.bind(this.dataService);
@@ -113,5 +136,14 @@ export class VolumesTableComponent {
 
   onVolumeTagRemoved(volume: VolumeModel, tag: VolumeTagModel): void {
     this.volumeTagRemoved.emit({ volume, tag });
+  }
+
+  /**
+   * Whether the volume has a release date in the future, in which case
+   * marking it as purchased creates a preorder and the button shows the
+   * calendar icon instead of the shopping cart.
+   */
+  hasFutureReleaseDate(volume: VolumeModel): boolean {
+    return volume.releaseDate !== null && volume.releaseDate > new Date();
   }
 }

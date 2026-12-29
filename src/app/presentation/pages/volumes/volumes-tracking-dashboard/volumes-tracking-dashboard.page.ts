@@ -23,6 +23,7 @@ import { filter, Subject, takeUntil } from 'rxjs';
 
 import { AppRoutes } from '../../../../app.routes';
 import { TitleService } from '../../../../core/services/title.service';
+import { LabeledGroup } from '../../../../core/typing-utilities/labeled-group';
 import { SeriesModel } from '../../../../features/series/model/series.model';
 import { VolumeTagModel } from '../../../../features/tags/model/volume-tag.model';
 import { VolumeTags } from '../../../../features/tags/state/tags.state.actions';
@@ -32,6 +33,7 @@ import { UpdateVolumeModel } from '../../../../features/volumes/model/update.vol
 import { VolumeModel } from '../../../../features/volumes/model/volume.model';
 import { Volumes } from '../../../../features/volumes/state/volumes.state.actions';
 import { VolumesStateSelectors } from '../../../../features/volumes/state/volumes.state.selectors';
+import { VolumeStatusUtils } from '../../../../features/volumes/utils/volume-status.utils';
 import { SortDirection } from '../../../components/core/sort-button/sort-button.component';
 import { PurchaseMethodDialogComponent } from '../../../components/volumes/purchase-method-dialog/purchase-method-dialog.component';
 import { VolumeFormComponent } from '../../../components/volumes/volume-form/volume-form.component';
@@ -72,17 +74,43 @@ export class VolumesTrackingDashboardPage implements OnInit, OnDestroy {
   private readonly ngUnsubscribe = new Subject<void>();
 
   readonly volumeTags$ = this.store.select(TagsStateSelectors.volumeTags);
-  readonly inDeliveryVolumes$ = this.store.select(VolumesStateSelectors.inDeliveryVolumes);
+  readonly purchasedVolumes$ = this.store.select(VolumesStateSelectors.purchasedVolumes);
   readonly releasedVolumes$ = this.store.select(VolumesStateSelectors.releasedVolumes);
   readonly upcomingVolumes$ = this.store.select(VolumesStateSelectors.upcomingVolumes);
+  readonly purchasedVolumes = toSignal(this.purchasedVolumes$, { initialValue: [] });
   readonly upcomingVolumes = toSignal(this.upcomingVolumes$, { initialValue: [] });
+
+  /**
+   * The purchased volumes split into the "Being Delivered" group (no release date or a
+   * release date that has passed) first and the "Preordered" group second. Group labels
+   * are translated up front; the table renders them as-is. Empty groups are omitted by
+   * the table itself.
+   */
+  readonly purchasedVolumeGroups = computed<readonly LabeledGroup<VolumeModel>[]>(() => {
+    const volumes = this.purchasedVolumes();
+
+    return [
+      {
+        label: String(
+          this.translate.instant('pages.volumes.tracking-dashboard.group-labels.being-delivered'),
+        ),
+        items: volumes.filter((volume) => !VolumeStatusUtils.isPreordered(volume)),
+      },
+      {
+        label: String(
+          this.translate.instant('pages.volumes.tracking-dashboard.group-labels.preordered'),
+        ),
+        items: volumes.filter((volume) => VolumeStatusUtils.isPreordered(volume)),
+      },
+    ];
+  });
 
   readonly VolumeViewMode = VolumeViewMode;
   readonly SortableColumn = SortableColumn;
   readonly SortDirection = SortDirection;
 
   readonly loadingVolumeTags = signal(false);
-  readonly loadingInDeliveryVolumes = signal(false);
+  readonly loadingPurchasedVolumes = signal(false);
   readonly loadingReleasedVolumes = signal(false);
   readonly loadingUpcomingVolumes = signal(false);
 
@@ -109,7 +137,7 @@ export class VolumesTrackingDashboardPage implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.setUpGetVolumeTagsActionHandlers();
-    this.setUpGetInDeliveryVolumesActionHandlers();
+    this.setUpGetPurchasedVolumesActionHandlers();
     this.setUpGetReleasedVolumesActionHandlers();
     this.setUpGetUpcomingVolumesActionHandlers();
     this.setUpDeleteVolumeActionHandlers();
@@ -117,7 +145,7 @@ export class VolumesTrackingDashboardPage implements OnInit, OnDestroy {
 
     this.store.dispatch([
       VolumeTags.GetAll,
-      Volumes.GetInDelivery,
+      Volumes.GetPurchased,
       Volumes.GetReleased,
       Volumes.GetUpcoming,
     ]);
@@ -142,14 +170,14 @@ export class VolumesTrackingDashboardPage implements OnInit, OnDestroy {
       .subscribe(() => this.loadingVolumeTags.set(false));
   }
 
-  private setUpGetInDeliveryVolumesActionHandlers(): void {
+  private setUpGetPurchasedVolumesActionHandlers(): void {
     this.actions$
-      .pipe(ofActionDispatched(Volumes.GetInDelivery), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.loadingInDeliveryVolumes.set(true));
+      .pipe(ofActionDispatched(Volumes.GetPurchased), takeUntil(this.ngUnsubscribe))
+      .subscribe(() => this.loadingPurchasedVolumes.set(true));
 
     this.actions$
-      .pipe(ofActionCompleted(Volumes.GetInDelivery), takeUntil(this.ngUnsubscribe))
-      .subscribe(() => this.loadingInDeliveryVolumes.set(false));
+      .pipe(ofActionCompleted(Volumes.GetPurchased), takeUntil(this.ngUnsubscribe))
+      .subscribe(() => this.loadingPurchasedVolumes.set(false));
   }
 
   private setUpGetReleasedVolumesActionHandlers(): void {
@@ -240,8 +268,10 @@ export class VolumesTrackingDashboardPage implements OnInit, OnDestroy {
     });
   }
 
-  onVolumeMarkedAsBought(volume: VolumeModel): void {
-    const handle = this.modals.open(PurchaseMethodDialogComponent, undefined);
+  onVolumeMarkedAsPurchased(volume: VolumeModel): void {
+    const handle = this.modals.open(PurchaseMethodDialogComponent, {
+      releaseDate: volume.releaseDate,
+    });
     this.purchaseHandle = handle;
 
     handle.events.pipe(takeUntil(this.ngUnsubscribe)).subscribe((event) => {

@@ -122,14 +122,14 @@ describe('VolumeStatusUtils', () => {
     });
   });
 
-  describe('shouldBeInInDeliveryVolumes', () => {
+  describe('shouldBeInPurchasedVolumes', () => {
     it('should return true when volume is in delivery', () => {
       const volume = createTestVolume({
         inDelivery: true,
         purchaseDate: null,
       });
 
-      expect(VolumeStatusUtils.shouldBeInInDeliveryVolumes(volume)).toBe(true);
+      expect(VolumeStatusUtils.shouldBeInPurchasedVolumes(volume)).toBe(true);
     });
 
     it('should return true when volume is in delivery and has a purchase date', () => {
@@ -139,7 +139,7 @@ describe('VolumeStatusUtils', () => {
         purchaseDate,
       });
 
-      expect(VolumeStatusUtils.shouldBeInInDeliveryVolumes(volume)).toBe(true);
+      expect(VolumeStatusUtils.shouldBeInPurchasedVolumes(volume)).toBe(true);
     });
 
     it('should return false when volume is not in delivery', () => {
@@ -148,7 +148,7 @@ describe('VolumeStatusUtils', () => {
         purchaseDate: null,
       });
 
-      expect(VolumeStatusUtils.shouldBeInInDeliveryVolumes(volume)).toBe(false);
+      expect(VolumeStatusUtils.shouldBeInPurchasedVolumes(volume)).toBe(false);
     });
 
     it('should return false when volume is not in delivery but has a purchase date', () => {
@@ -158,7 +158,78 @@ describe('VolumeStatusUtils', () => {
         purchaseDate,
       });
 
-      expect(VolumeStatusUtils.shouldBeInInDeliveryVolumes(volume)).toBe(false);
+      expect(VolumeStatusUtils.shouldBeInPurchasedVolumes(volume)).toBe(false);
+    });
+  });
+
+  describe('isPreordered', () => {
+    it('should return true when volume is purchased, in delivery, and has a future release date', () => {
+      const purchaseDate = new Date('2023-01-01');
+      const futureDate = new Date(Date.now() + 86400000);
+      const volume = createTestVolume({
+        inDelivery: true,
+        purchaseDate,
+        releaseDate: futureDate,
+      });
+
+      expect(VolumeStatusUtils.isPreordered(volume)).toBe(true);
+    });
+
+    it('should return false when volume has no purchase date', () => {
+      const futureDate = new Date(Date.now() + 86400000);
+      const volume = createTestVolume({
+        inDelivery: true,
+        purchaseDate: null,
+        releaseDate: futureDate,
+      });
+
+      expect(VolumeStatusUtils.isPreordered(volume)).toBe(false);
+    });
+
+    it('should return false when volume is not in delivery', () => {
+      const purchaseDate = new Date('2023-01-01');
+      const futureDate = new Date(Date.now() + 86400000);
+      const volume = createTestVolume({
+        inDelivery: false,
+        purchaseDate,
+        releaseDate: futureDate,
+      });
+
+      expect(VolumeStatusUtils.isPreordered(volume)).toBe(false);
+    });
+
+    it('should return false when volume has no release date', () => {
+      const purchaseDate = new Date('2023-01-01');
+      const volume = createTestVolume({
+        inDelivery: true,
+        purchaseDate,
+        releaseDate: null,
+      });
+
+      expect(VolumeStatusUtils.isPreordered(volume)).toBe(false);
+    });
+
+    it('should return false when volume has a past release date', () => {
+      const purchaseDate = new Date('2023-01-01');
+      const pastDate = new Date('2023-02-01');
+      const volume = createTestVolume({
+        inDelivery: true,
+        purchaseDate,
+        releaseDate: pastDate,
+      });
+
+      expect(VolumeStatusUtils.isPreordered(volume)).toBe(false);
+    });
+
+    it('should return false when volume has a release date exactly now', () => {
+      const purchaseDate = new Date('2023-01-01');
+      const volume = createTestVolume({
+        inDelivery: true,
+        purchaseDate,
+        releaseDate: new Date(),
+      });
+
+      expect(VolumeStatusUtils.isPreordered(volume)).toBe(false);
     });
   });
 
@@ -321,11 +392,11 @@ describe('VolumeStatusUtils', () => {
       });
 
       const isMissing = VolumeStatusUtils.shouldBeInMissingVolumes(volume);
-      const isInDelivery = VolumeStatusUtils.shouldBeInInDeliveryVolumes(volume);
+      const isPurchased = VolumeStatusUtils.shouldBeInPurchasedVolumes(volume);
 
       expect(isMissing).toBe(false);
-      expect(isInDelivery).toBe(true);
-      expect(isMissing && isInDelivery).toBe(false);
+      expect(isPurchased).toBe(true);
+      expect(isMissing && isPurchased).toBe(false);
     });
 
     it('should ensure a volume cannot be in both collected and in delivery', () => {
@@ -336,11 +407,11 @@ describe('VolumeStatusUtils', () => {
       });
 
       const isCollected = VolumeStatusUtils.shouldBeInCollectedVolumes(volume);
-      const isInDelivery = VolumeStatusUtils.shouldBeInInDeliveryVolumes(volume);
+      const isPurchased = VolumeStatusUtils.shouldBeInPurchasedVolumes(volume);
 
       expect(isCollected).toBe(false);
-      expect(isInDelivery).toBe(true);
-      expect(isCollected && isInDelivery).toBe(false);
+      expect(isPurchased).toBe(true);
+      expect(isCollected && isPurchased).toBe(false);
     });
 
     it('should ensure a volume cannot be in both released and upcoming', () => {
@@ -403,7 +474,7 @@ describe('VolumeStatusUtils', () => {
 
       expect(VolumeStatusUtils.shouldBeInMissingVolumes(volume)).toBe(true);
       expect(VolumeStatusUtils.shouldBeInCollectedVolumes(volume)).toBe(false);
-      expect(VolumeStatusUtils.shouldBeInInDeliveryVolumes(volume)).toBe(false);
+      expect(VolumeStatusUtils.shouldBeInPurchasedVolumes(volume)).toBe(false);
       expect(VolumeStatusUtils.shouldBeInReleasedVolumes(volume)).toBe(false);
       expect(VolumeStatusUtils.shouldBeInUpcomingVolumes(volume)).toBe(true);
     });
@@ -419,7 +490,7 @@ describe('VolumeStatusUtils', () => {
 
       expect(VolumeStatusUtils.shouldBeInMissingVolumes(volume)).toBe(false);
       expect(VolumeStatusUtils.shouldBeInCollectedVolumes(volume)).toBe(true);
-      expect(VolumeStatusUtils.shouldBeInInDeliveryVolumes(volume)).toBe(false);
+      expect(VolumeStatusUtils.shouldBeInPurchasedVolumes(volume)).toBe(false);
       expect(VolumeStatusUtils.shouldBeInReleasedVolumes(volume)).toBe(false);
       expect(VolumeStatusUtils.shouldBeInUpcomingVolumes(volume)).toBe(false);
     });
@@ -435,7 +506,7 @@ describe('VolumeStatusUtils', () => {
 
       expect(VolumeStatusUtils.shouldBeInMissingVolumes(volume)).toBe(false);
       expect(VolumeStatusUtils.shouldBeInCollectedVolumes(volume)).toBe(false);
-      expect(VolumeStatusUtils.shouldBeInInDeliveryVolumes(volume)).toBe(true);
+      expect(VolumeStatusUtils.shouldBeInPurchasedVolumes(volume)).toBe(true);
       expect(VolumeStatusUtils.shouldBeInReleasedVolumes(volume)).toBe(false);
       expect(VolumeStatusUtils.shouldBeInUpcomingVolumes(volume)).toBe(false);
     });

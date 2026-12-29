@@ -3,7 +3,7 @@
     <thead>
       <tr>
         @if (
-          viewMode() === VolumeViewMode.IN_DELIVERY || viewMode() === VolumeViewMode.NOT_BOUGHT
+          viewMode() === VolumeViewMode.PURCHASED || viewMode() === VolumeViewMode.NOT_PURCHASED
         ) {
           <th class="col-series-name">
             <div class="flex flex-row items-center justify-center gap-2">
@@ -63,7 +63,7 @@
             ></app-sort-button>
           </div>
         </th>
-        @if (viewMode() !== VolumeViewMode.NOT_BOUGHT) {
+        @if (viewMode() !== VolumeViewMode.NOT_PURCHASED) {
           <th class="col-purchase-date">
             <div class="flex flex-row items-center justify-center gap-2">
               {{ 'components.volumes.volumes-table.header.purchase-date' | translate }}
@@ -140,105 +140,126 @@
     </thead>
 
     <tbody>
-      @for (volume of filteredAndSortedVolumes(); track volume.id) {
-        <tr>
-          @if (
-            viewMode() === VolumeViewMode.IN_DELIVERY || viewMode() === VolumeViewMode.NOT_BOUGHT
-          ) {
-            <td style="text-align: left">
-              <app-series-badge
-                [series]="volume.series"
-                [tooltipPlacement]="'tooltip-right'"
-                (viewDetails)="seriesViewDetails.emit(volume.series)"
-              ></app-series-badge>
+      @for (group of filteredAndSortedVolumeGroups(); track group.label) {
+        @if (group.label !== null) {
+          <tr class="bg-base-200">
+            <td [attr.colspan]="groupHeaderColspan()" class="font-semibold text-center text-m py-2">
+              {{ group.label }}
             </td>
-          }
-
-          <td style="text-align: center">
-            @if (volume.shoppingLink) {
-              <a
-                href="{{ volume.shoppingLink }}"
-                target="_blank"
-                style="text-decoration: underline"
-              >
-                {{ volume.sequenceNumber }}
-              </a>
-            } @else {
-              {{ volume.sequenceNumber }}
+          </tr>
+        }
+        @for (volume of group.items; track volume.id) {
+          <tr>
+            @if (
+              viewMode() === VolumeViewMode.PURCHASED || viewMode() === VolumeViewMode.NOT_PURCHASED
+            ) {
+              <td style="text-align: left">
+                <app-series-badge
+                  [series]="volume.series"
+                  [tooltipPlacement]="'tooltip-right'"
+                  (viewDetails)="seriesViewDetails.emit(volume.series)"
+                ></app-series-badge>
+              </td>
             }
-          </td>
 
-          <td style="text-align: center">{{ volume.releaseDate | date }}</td>
+            <td style="text-align: center">
+              @if (volume.shoppingLink) {
+                <a
+                  href="{{ volume.shoppingLink }}"
+                  target="_blank"
+                  style="text-decoration: underline"
+                >
+                  {{ volume.sequenceNumber }}
+                </a>
+              } @else {
+                {{ volume.sequenceNumber }}
+              }
+            </td>
 
-          @if (viewMode() !== VolumeViewMode.NOT_BOUGHT) {
-            <td style="text-align: center">{{ volume.purchaseDate | date }}</td>
-          }
+            <td style="text-align: center">{{ volume.releaseDate | date }}</td>
 
-          <td>
-            <div class="flex flex-row justify-end">
-              <app-tag-assignment
-                [selectedTags]="volume.volumeTags"
-                [allTags]="volumeTags()"
-                [readonly]="viewMode() === VolumeViewMode.COLLECTED"
-                [dropdownPlacement]="'end'"
-                (tagAdded)="onVolumeTagAdded(volume, $event)"
-                (tagRemoved)="onVolumeTagRemoved(volume, $event)"
-              ></app-tag-assignment>
-            </div>
-          </td>
+            @if (viewMode() !== VolumeViewMode.NOT_PURCHASED) {
+              <td style="text-align: center">{{ volume.purchaseDate | date }}</td>
+            }
 
-          <td>
-            <div class="flex flex-row flex-wrap justify-center gap-4">
-              @if (viewMode() === VolumeViewMode.NOT_BOUGHT) {
+            <td>
+              <div class="flex flex-row justify-end">
+                <app-tag-assignment
+                  [selectedTags]="volume.volumeTags"
+                  [allTags]="volumeTags()"
+                  [readonly]="viewMode() === VolumeViewMode.COLLECTED"
+                  [dropdownPlacement]="'end'"
+                  (tagAdded)="onVolumeTagAdded(volume, $event)"
+                  (tagRemoved)="onVolumeTagRemoved(volume, $event)"
+                ></app-tag-assignment>
+              </div>
+            </td>
+
+            <td>
+              <div class="flex flex-row flex-wrap justify-center gap-4">
+                @if (viewMode() === VolumeViewMode.NOT_PURCHASED) {
+                  <div class="tooltip tooltip-bottom">
+                    <div class="tooltip-content">
+                      {{
+                        'components.volumes.volumes-table.mark-volume-purchased-tooltip' | translate
+                      }}
+                    </div>
+                    <button
+                      class="btn btn-md btn-neutral text-xl"
+                      (click)="volumeMarkedAsPurchased.emit(volume)"
+                    >
+                      @if (hasFutureReleaseDate(volume)) {
+                        <ng-icon name="heroCalendarDaysSolid"></ng-icon>
+                      } @else {
+                        <ng-icon name="heroShoppingCartSolid"></ng-icon>
+                      }
+                    </button>
+                  </div>
+                }
+
+                @if (viewMode() === VolumeViewMode.PURCHASED) {
+                  <div class="tooltip tooltip-bottom">
+                    <div class="tooltip-content">
+                      {{
+                        'components.volumes.volumes-table.mark-volume-delivered-tooltip' | translate
+                      }}
+                    </div>
+                    <button
+                      class="btn btn-md btn-neutral text-xl"
+                      (click)="volumeMarkedAsDelivered.emit(volume)"
+                    >
+                      <ng-icon name="heroArrowRightEndOnRectangleSolid"></ng-icon>
+                    </button>
+                  </div>
+                }
+
                 <div class="tooltip tooltip-bottom">
                   <div class="tooltip-content">
-                    {{ 'components.volumes.volumes-table.mark-volume-bought-tooltip' | translate }}
+                    {{ 'common.buttons.edit' | translate }}
                   </div>
                   <button
                     class="btn btn-md btn-neutral text-xl"
-                    (click)="volumeMarkedAsBought.emit(volume)"
+                    (click)="volumeEdited.emit(volume)"
                   >
-                    <ng-icon name="heroShoppingCartSolid"></ng-icon>
+                    <ng-icon name="heroPencilSolid"></ng-icon>
                   </button>
                 </div>
-              }
 
-              @if (viewMode() === VolumeViewMode.IN_DELIVERY) {
                 <div class="tooltip tooltip-bottom">
                   <div class="tooltip-content">
-                    {{
-                      'components.volumes.volumes-table.mark-volume-delivered-tooltip' | translate
-                    }}
+                    {{ 'common.buttons.delete' | translate }}
                   </div>
                   <button
                     class="btn btn-md btn-neutral text-xl"
-                    (click)="volumeMarkedAsDelivered.emit(volume)"
+                    (click)="volumeDeleted.emit(volume)"
                   >
-                    <ng-icon name="heroArrowRightEndOnRectangleSolid"></ng-icon>
+                    <ng-icon name="heroTrashSolid"></ng-icon>
                   </button>
                 </div>
-              }
-
-              <div class="tooltip tooltip-bottom">
-                <div class="tooltip-content">
-                  {{ 'common.buttons.edit' | translate }}
-                </div>
-                <button class="btn btn-md btn-neutral text-xl" (click)="volumeEdited.emit(volume)">
-                  <ng-icon name="heroPencilSolid"></ng-icon>
-                </button>
               </div>
-
-              <div class="tooltip tooltip-bottom">
-                <div class="tooltip-content">
-                  {{ 'common.buttons.delete' | translate }}
-                </div>
-                <button class="btn btn-md btn-neutral text-xl" (click)="volumeDeleted.emit(volume)">
-                  <ng-icon name="heroTrashSolid"></ng-icon>
-                </button>
-              </div>
-            </div>
-          </td>
-        </tr>
+            </td>
+          </tr>
+        }
       }
     </tbody>
   </table>

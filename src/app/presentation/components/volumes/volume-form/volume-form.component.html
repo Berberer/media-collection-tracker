@@ -54,7 +54,12 @@
 
       <label class="label">
         <input type="checkbox" class="toggle" [formField]="volumeForm.inDelivery" />
-        {{ 'components.volumes.volume-form.in-delivery.label' | translate }}
+        {{
+          (hasFutureReleaseDate()
+            ? 'components.volumes.volume-form.preordered.label'
+            : 'components.volumes.volume-form.in-delivery.label'
+          ) | translate
+        }}
       </label>
 
       <div>

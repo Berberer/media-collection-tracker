@@ -6,22 +6,22 @@
 
 <div class="flex flex-col gap-y-16 h-full overflow-auto">
   @if (!loadingVolumeTags()) {
-    @if (loadingInDeliveryVolumes()) {
+    @if (loadingPurchasedVolumes()) {
       <div class="flex flex-row justify-center">
         <span class="loading loading-spinner loading-lg"></span>
       </div>
-    } @else if (inDeliveryVolumes$ | async; as inDeliveryVolumes) {
+    } @else {
       <div class="flex flex-col gap-2">
         <h1 class="text-l font-bold text-center">
-          {{ 'pages.volumes.tracking-dashboard.headers.in-delivery' | translate }}
+          {{ 'pages.volumes.tracking-dashboard.headers.purchased' | translate }}
         </h1>
-        @if (inDeliveryVolumes !== null && inDeliveryVolumes.length > 0) {
+        @if (purchasedVolumes().length > 0) {
           <app-volumes-table
-            [volumes]="inDeliveryVolumes"
+            [volumes]="purchasedVolumeGroups()"
             [volumeTags]="(volumeTags$ | async) ?? []"
             [defaultSortColumn]="SortableColumn.PURCHASE_DATE"
             [defaultSortDirection]="SortDirection.ASC"
-            [viewMode]="VolumeViewMode.IN_DELIVERY"
+            [viewMode]="VolumeViewMode.PURCHASED"
             (volumeTagAdded)="onVolumeTagAdded($event)"
             (volumeTagRemoved)="onVolumeTagRemoved($event)"
             (volumeMarkedAsDelivered)="onVolumeMarkedAsDelivered($event)"
@@ -32,7 +32,7 @@
         } @else {
           <div class="flex flex-row justify-center">
             <p class="mx-auto mt-4 text-gray-400 italic">
-              {{ 'pages.volumes.tracking-dashboard.no-volumes-messages.in-delivery' | translate }}
+              {{ 'pages.volumes.tracking-dashboard.no-volumes-messages.purchased' | translate }}
             </p>
           </div>
         }
@@ -54,10 +54,10 @@
             [volumeTags]="(volumeTags$ | async) ?? []"
             [defaultSortColumn]="SortableColumn.RELEASE_DATE"
             [defaultSortDirection]="SortDirection.ASC"
-            [viewMode]="VolumeViewMode.NOT_BOUGHT"
+            [viewMode]="VolumeViewMode.NOT_PURCHASED"
             (volumeTagAdded)="onVolumeTagAdded($event)"
             (volumeTagRemoved)="onVolumeTagRemoved($event)"
-            (volumeMarkedAsBought)="onVolumeMarkedAsBought($event)"
+            (volumeMarkedAsPurchased)="onVolumeMarkedAsPurchased($event)"
             (volumeEdited)="onVolumeEdited($event)"
             (volumeDeleted)="onDeleteVolume($event)"
             (seriesViewDetails)="onViewSeriesDetails($event)"
@@ -87,10 +87,10 @@
             [volumeTags]="(volumeTags$ | async) ?? []"
             [defaultSortColumn]="SortableColumn.RELEASE_DATE"
             [defaultSortDirection]="SortDirection.ASC"
-            [viewMode]="VolumeViewMode.NOT_BOUGHT"
+            [viewMode]="VolumeViewMode.NOT_PURCHASED"
             (volumeTagAdded)="onVolumeTagAdded($event)"
             (volumeTagRemoved)="onVolumeTagRemoved($event)"
-            (volumeMarkedAsBought)="onVolumeMarkedAsBought($event)"
+            (volumeMarkedAsPurchased)="onVolumeMarkedAsPurchased($event)"
             (volumeEdited)="onVolumeEdited($event)"
             (volumeDeleted)="onDeleteVolume($event)"
             (seriesViewDetails)="onViewSeriesDetails($event)"

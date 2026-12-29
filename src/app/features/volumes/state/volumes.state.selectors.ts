@@ -36,8 +36,12 @@ export abstract class VolumesStateSelectors {
   }
 
   @Selector([VolumesState])
-  static inDeliveryVolumes({ inDeliveryVolumes }: VolumesStateModel): readonly VolumeModel[] {
-    return inDeliveryVolumes;
+  /**
+   * Volumes that are purchased, i.e. bought but not yet arrived
+   * (being delivered or preordered).
+   */
+  static purchasedVolumes({ purchasedVolumes }: VolumesStateModel): readonly VolumeModel[] {
+    return purchasedVolumes;
   }
 
   @Selector([VolumesState])

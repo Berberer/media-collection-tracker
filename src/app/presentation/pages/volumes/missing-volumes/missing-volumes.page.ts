@@ -74,7 +74,7 @@ export class MissingVolumesPage implements OnInit, OnDestroy {
   readonly SortableColumn = SortableColumn;
   readonly SortDirection = SortDirection;
 
-  readonly volumeViewMode = VolumeViewMode.NOT_BOUGHT;
+  readonly volumeViewMode = VolumeViewMode.NOT_PURCHASED;
 
   readonly loadingVolumeTags = signal(false);
   readonly loadingMissingVolumes = signal(false);
@@ -194,8 +194,10 @@ export class MissingVolumesPage implements OnInit, OnDestroy {
     });
   }
 
-  onMarkVolumeAsBought(volume: VolumeModel): void {
-    const handle = this.modals.open(PurchaseMethodDialogComponent, undefined);
+  onMarkVolumeAsPurchased(volume: VolumeModel): void {
+    const handle = this.modals.open(PurchaseMethodDialogComponent, {
+      releaseDate: volume.releaseDate,
+    });
     this.purchaseHandle = handle;
 
     handle.events.pipe(takeUntil(this.ngUnsubscribe)).subscribe((event) => {

@@ -104,6 +104,9 @@
         "in-delivery": {
           "label": "In delivery"
         },
+        "preordered": {
+          "label": "Preordered"
+        },
         "purchase-date": {
           "label": "Purchase date"
         },
@@ -122,11 +125,11 @@
           "reset-sort-tooltip": "Reset sort order",
           "reset-filters-tooltip": "Reset filters"
         },
-        "mark-volume-bought-tooltip": "Mark volume as bought",
+        "mark-volume-purchased-tooltip": "Mark volume as purchased",
         "mark-volume-delivered-tooltip": "Mark volume as delivered"
       },
       "purchase-method-dialog": {
-        "title": "Mark Volume as Bought",
+        "title": "Mark Volume as Purchased",
         "direct-purchase": "Direct purchase (in store)",
         "delivery-purchase": "Delivery (ordered online)",
         "purchase-date": "Purchase date"
@@ -176,12 +179,16 @@
     "volumes": {
       "tracking-dashboard": {
         "headers": {
-          "in-delivery": "In Delivery",
+          "purchased": "Purchased",
           "released": "Released",
           "upcoming": "Upcoming"
         },
+        "group-labels": {
+          "being-delivered": "Being Delivered",
+          "preordered": "Preordered"
+        },
         "no-volumes-messages": {
-          "in-delivery": "No volumes in delivery",
+          "purchased": "No volumes purchased",
           "released": "No volumes released",
           "upcoming": "No upcoming volumes in selected timeframe"
         },
