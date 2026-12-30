@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.3.0](https://github.com/Berberer/media-collection-tracker/compare/v0.2.0...v0.3.0) (2026-12-30)
+
+### Features
+
+- add handling for preordered volumes ([5a41089](https://github.com/Berberer/media-collection-tracker/commit/5a410890f984434c818cecae0ea829c2cac00329))
+- add title search to series gallery component ([a51838c](https://github.com/Berberer/media-collection-tracker/commit/a51838c86664af35060d72835a08b162fbb0c52d))
+- move modal dialog logic into centralized component and service ([923babb](https://github.com/Berberer/media-collection-tracker/commit/923babb095215f8b98dc6f9897e7a0016b329919))
+- replace dependency for color contrasts with native CSS function ([c1d30e9](https://github.com/Berberer/media-collection-tracker/commit/c1d30e9bec1a2435fe44a2005ceecdb266820026))
+
+### Bug Fixes
+
+- correct tag state name ([804a575](https://github.com/Berberer/media-collection-tracker/commit/804a57555cf1893c4efac6ec95dd3e0ef0f7bae0))
+
 ## [0.2.0](https://github.com/Berberer/media-collection-tracker/compare/v0.1.10...v0.2.0) (2026-07-05)
 
 ### Features
