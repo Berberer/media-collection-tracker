@@ -24,12 +24,12 @@ class HostTestFormComponent extends ModalForm<{ label: string }, string> impleme
     super();
   }
 
-  setInputs(inputs: { label: string }): void {
-    this.label.set(inputs.label);
-  }
-
   ngOnDestroy(): void {
     this.destroyed = true;
+  }
+
+  setInputs(inputs: { label: string }): void {
+    this.label.set(inputs.label);
   }
 }
 

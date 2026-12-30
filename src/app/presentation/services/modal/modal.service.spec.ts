@@ -34,12 +34,12 @@ class TestFormComponent extends ModalForm<{ label: string }, string> implements 
     super();
   }
 
-  setInputs(inputs: { label: string }): void {
-    this.label.set(inputs.label);
-  }
-
   ngOnDestroy(): void {
     this.destroyed = true;
+  }
+
+  setInputs(inputs: { label: string }): void {
+    this.label.set(inputs.label);
   }
 }
 
@@ -52,8 +52,9 @@ class TestFormComponent extends ModalForm<{ label: string }, string> implements 
   `,
 })
 class HostComponent implements ModalHost {
-  readonly slotVisible = signal(true);
   private readonly container = viewChild('slot', { read: ViewContainerRef });
+
+  readonly slotVisible = signal(true);
 
   getContentContainer(): ViewContainerRef | null {
     return this.container() ?? null;

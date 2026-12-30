@@ -66,12 +66,12 @@ export class VolumesTrackingDashboardPage implements OnInit, OnDestroy {
   private readonly actions$ = inject(Actions);
   private readonly modals = inject(ModalService);
 
+  private readonly ngUnsubscribe = new Subject<void>();
+
   private volumeHandle: ModalHandle<CreateVolumeModel | UpdateVolumeModel> | null = null;
   private purchaseHandle: ModalHandle<PurchaseMethodResult> | null = null;
   private markDeliveredHandle: ConfirmationHandle | null = null;
   private deleteVolumeHandle: ConfirmationHandle | null = null;
-
-  private readonly ngUnsubscribe = new Subject<void>();
 
   readonly volumeTags$ = this.store.select(TagsStateSelectors.volumeTags);
   readonly purchasedVolumes$ = this.store.select(VolumesStateSelectors.purchasedVolumes);
@@ -79,6 +79,13 @@ export class VolumesTrackingDashboardPage implements OnInit, OnDestroy {
   readonly upcomingVolumes$ = this.store.select(VolumesStateSelectors.upcomingVolumes);
   readonly purchasedVolumes = toSignal(this.purchasedVolumes$, { initialValue: [] });
   readonly upcomingVolumes = toSignal(this.upcomingVolumes$, { initialValue: [] });
+
+  readonly loadingVolumeTags = signal(false);
+  readonly loadingPurchasedVolumes = signal(false);
+  readonly loadingReleasedVolumes = signal(false);
+  readonly loadingUpcomingVolumes = signal(false);
+
+  readonly selectedUpcomingTimeframe = signal<number | null>(30);
 
   /**
    * The purchased volumes split into the "Being Delivered" group (no release date or a
@@ -105,17 +112,6 @@ export class VolumesTrackingDashboardPage implements OnInit, OnDestroy {
     ];
   });
 
-  readonly VolumeViewMode = VolumeViewMode;
-  readonly SortableColumn = SortableColumn;
-  readonly SortDirection = SortDirection;
-
-  readonly loadingVolumeTags = signal(false);
-  readonly loadingPurchasedVolumes = signal(false);
-  readonly loadingReleasedVolumes = signal(false);
-  readonly loadingUpcomingVolumes = signal(false);
-
-  readonly selectedUpcomingTimeframe = signal<number | null>(30);
-
   readonly filteredUpcomingVolumes = computed(() => {
     const timeframeDays = this.selectedUpcomingTimeframe();
 
@@ -130,6 +126,10 @@ export class VolumesTrackingDashboardPage implements OnInit, OnDestroy {
       return this.upcomingVolumes();
     }
   });
+
+  readonly VolumeViewMode = VolumeViewMode;
+  readonly SortableColumn = SortableColumn;
+  readonly SortDirection = SortDirection;
 
   constructor() {
     this.title.setTitleByTranslation('titles.volumes.tracking-dashboard');

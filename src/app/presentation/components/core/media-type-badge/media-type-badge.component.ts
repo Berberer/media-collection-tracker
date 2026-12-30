@@ -11,6 +11,7 @@ import { SeriesMediaTypes } from '../../../../features/series/model/media-type.m
   imports: [TranslatePipe],
 })
 export class MediaTypeBadgeComponent {
-  protected readonly SeriesMediaType = SeriesMediaTypes.SeriesMediaType;
   readonly mediaType = input.required<SeriesMediaTypes.SeriesMediaType>();
+
+  protected readonly SeriesMediaType = SeriesMediaTypes.SeriesMediaType;
 }

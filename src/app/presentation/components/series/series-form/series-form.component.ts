@@ -68,16 +68,7 @@ export class SeriesFormComponent extends ModalForm<
 
   readonly saved = output<CreateSeriesModel | UpdateSeriesModel>();
 
-  setInputs(inputs: SeriesFormInputs): void {
-    this.series.set(inputs.series);
-    this.allSeriesTags.set(inputs.allSeriesTags);
-    this.allVolumeTags.set(inputs.allVolumeTags);
-  }
-
   readonly isCreationMode = signal(false);
-  readonly showVolumeFields = computed(
-    () => this.isCreationMode() && this.seriesFormData().singleVolume,
-  );
 
   readonly seriesFormData = signal<SeriesFormData>({
     name: '',
@@ -107,6 +98,10 @@ export class SeriesFormComponent extends ModalForm<
     );
   });
 
+  readonly showVolumeFields = computed(
+    () => this.isCreationMode() && this.seriesFormData().singleVolume,
+  );
+
   readonly mediaTypeValues = [
     SeriesMediaTypes.SeriesMediaType.BOOK,
     SeriesMediaTypes.SeriesMediaType.GAME,
@@ -130,6 +125,12 @@ export class SeriesFormComponent extends ModalForm<
       });
       this.isCreationMode.set(s instanceof CreateSeriesModel);
     });
+  }
+
+  setInputs(inputs: SeriesFormInputs): void {
+    this.series.set(inputs.series);
+    this.allSeriesTags.set(inputs.allSeriesTags);
+    this.allVolumeTags.set(inputs.allVolumeTags);
   }
 
   onSave(): void {

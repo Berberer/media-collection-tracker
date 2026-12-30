@@ -45,14 +45,14 @@ export class VolumesTableDataService {
     [SortableColumn.PURCHASE_DATE]: SortDirection.NONE,
   });
 
+  readonly filteredSeriesNames = signal<Set<string>>(new Set());
+  readonly filteredTagIds = signal<Set<string>>(new Set());
+
   readonly sortingApplied = computed<boolean>(
     () =>
       this.sortColumn() !== null &&
       this.sortDirections()[this.sortColumn()!] !== SortDirection.NONE,
   );
-
-  readonly filteredSeriesNames = signal<Set<string>>(new Set());
-  readonly filteredTagIds = signal<Set<string>>(new Set());
 
   readonly filterApplied = computed<boolean>(
     () => this.filteredSeriesNames().size > 0 || this.filteredTagIds().size > 0,
@@ -80,6 +80,72 @@ export class VolumesTableDataService {
         .filter((group) => group.items.length > 0)
     );
   });
+
+  initialize(
+    volumes: VolumesTableInput,
+    volumeTags: readonly VolumeTagModel[],
+    defaultSortColumn: SortableColumn | null,
+    defaultSortDirection: SortDirection | null,
+  ): void {
+    this.volumeGroups.set(this.normalizeVolumeGroups(volumes));
+    this.volumeTags.set(volumeTags);
+
+    if (defaultSortColumn !== null && defaultSortDirection !== null) {
+      this.updateSort(defaultSortColumn, defaultSortDirection);
+    }
+  }
+
+  updateSort(column: SortableColumn, direction: SortDirection): void {
+    this.sortColumn.set(column);
+    this.sortDirections.set({
+      ...{
+        [SortableColumn.SERIES_NAME]: SortDirection.NONE,
+        [SortableColumn.SEQUENCE_NUMBER]: SortDirection.NONE,
+        [SortableColumn.RELEASE_DATE]: SortDirection.NONE,
+        [SortableColumn.PURCHASE_DATE]: SortDirection.NONE,
+      },
+      [column]: direction,
+    });
+  }
+
+  toggleSeriesFilter(name: string): void {
+    this.filteredSeriesNames.update((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) {
+        next.delete(name);
+      } else {
+        next.add(name);
+      }
+      return next;
+    });
+  }
+
+  toggleTagFilter(tagId: string): void {
+    this.filteredTagIds.update((prev) => {
+      const next = new Set(prev);
+      if (next.has(tagId)) {
+        next.delete(tagId);
+      } else {
+        next.add(tagId);
+      }
+      return next;
+    });
+  }
+
+  resetFilters(): void {
+    this.filteredSeriesNames.set(new Set());
+    this.filteredTagIds.set(new Set());
+  }
+
+  resetSort(): void {
+    this.sortColumn.set(null);
+    this.sortDirections.set({
+      [SortableColumn.SERIES_NAME]: SortDirection.NONE,
+      [SortableColumn.SEQUENCE_NUMBER]: SortDirection.NONE,
+      [SortableColumn.RELEASE_DATE]: SortDirection.NONE,
+      [SortableColumn.PURCHASE_DATE]: SortDirection.NONE,
+    });
+  }
 
   private filterAndSortVolumes(volumes: readonly VolumeModel[]): readonly VolumeModel[] {
     let result = volumes;
@@ -137,20 +203,6 @@ export class VolumesTableDataService {
     return 0;
   }
 
-  initialize(
-    volumes: VolumesTableInput,
-    volumeTags: readonly VolumeTagModel[],
-    defaultSortColumn: SortableColumn | null,
-    defaultSortDirection: SortDirection | null,
-  ): void {
-    this.volumeGroups.set(this.normalizeVolumeGroups(volumes));
-    this.volumeTags.set(volumeTags);
-
-    if (defaultSortColumn !== null && defaultSortDirection !== null) {
-      this.updateSort(defaultSortColumn, defaultSortDirection);
-    }
-  }
-
   /**
    * Distinguishes the two {@link VolumesTableInput} shapes by their first element:
    * labeled groups carry an `items` field, volumes do not. An empty input is treated as
@@ -173,57 +225,5 @@ export class VolumesTableDataService {
 
     // Flat input becomes a single headerless group (null label renders no header row).
     return [{ label: null, items: [...volumes] }];
-  }
-
-  updateSort(column: SortableColumn, direction: SortDirection): void {
-    this.sortColumn.set(column);
-    this.sortDirections.set({
-      ...{
-        [SortableColumn.SERIES_NAME]: SortDirection.NONE,
-        [SortableColumn.SEQUENCE_NUMBER]: SortDirection.NONE,
-        [SortableColumn.RELEASE_DATE]: SortDirection.NONE,
-        [SortableColumn.PURCHASE_DATE]: SortDirection.NONE,
-      },
-      [column]: direction,
-    });
-  }
-
-  toggleSeriesFilter(name: string): void {
-    this.filteredSeriesNames.update((prev) => {
-      const next = new Set(prev);
-      if (next.has(name)) {
-        next.delete(name);
-      } else {
-        next.add(name);
-      }
-      return next;
-    });
-  }
-
-  toggleTagFilter(tagId: string): void {
-    this.filteredTagIds.update((prev) => {
-      const next = new Set(prev);
-      if (next.has(tagId)) {
-        next.delete(tagId);
-      } else {
-        next.add(tagId);
-      }
-      return next;
-    });
-  }
-
-  resetFilters(): void {
-    this.filteredSeriesNames.set(new Set());
-    this.filteredTagIds.set(new Set());
-  }
-
-  resetSort(): void {
-    this.sortColumn.set(null);
-    this.sortDirections.set({
-      [SortableColumn.SERIES_NAME]: SortDirection.NONE,
-      [SortableColumn.SEQUENCE_NUMBER]: SortDirection.NONE,
-      [SortableColumn.RELEASE_DATE]: SortDirection.NONE,
-      [SortableColumn.PURCHASE_DATE]: SortDirection.NONE,
-    });
   }
 }

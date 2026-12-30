@@ -40,14 +40,14 @@ export class TagCreationFormComponent extends ModalForm<
 
   readonly saved = output<CreateSeriesTagModel | CreateVolumeTagModel>();
 
-  setInputs(inputs: TagCreationFormInputs): void {
-    this.tagType.set(inputs.tagType);
-  }
-
   readonly tagFormData = signal<TagFormData>(DEFAULT_TAG_DATA);
   readonly tagForm = form(this.tagFormData, (schemaPath) => {
     required(schemaPath.label);
   });
+
+  setInputs(inputs: TagCreationFormInputs): void {
+    this.tagType.set(inputs.tagType);
+  }
 
   onSave(): void {
     if (this.tagForm().valid()) {

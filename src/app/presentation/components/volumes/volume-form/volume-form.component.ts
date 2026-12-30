@@ -69,12 +69,6 @@ export class VolumeFormComponent extends ModalForm<
 
   readonly saved = output<CreateVolumeModel | UpdateVolumeModel>();
 
-  setInputs(inputs: VolumeFormInputs): void {
-    this.volume.set(inputs.volume);
-    this.allSeries.set(inputs.allSeries);
-    this.allVolumeTags.set(inputs.allVolumeTags);
-  }
-
   private readonly lastValidVolume = signal<Partial<CreateVolumeModel> | UpdateVolumeModel | null>(
     null,
   );
@@ -107,6 +101,16 @@ export class VolumeFormComponent extends ModalForm<
     });
   });
 
+  /**
+   * Whether the form's current release date is in the future, in which
+   * case the in-delivery checkbox is labeled "Preordered" instead of
+   * "In delivery". Independent of the purchase state.
+   */
+  readonly hasFutureReleaseDate = computed(() => {
+    const releaseDate = this.volumeFormData().releaseDate;
+    return releaseDate !== null && releaseDate > new Date();
+  });
+
   constructor() {
     super();
 
@@ -128,15 +132,11 @@ export class VolumeFormComponent extends ModalForm<
     });
   }
 
-  /**
-   * Whether the form's current release date is in the future, in which
-   * case the in-delivery checkbox is labeled "Preordered" instead of
-   * "In delivery". Independent of the purchase state.
-   */
-  readonly hasFutureReleaseDate = computed(() => {
-    const releaseDate = this.volumeFormData().releaseDate;
-    return releaseDate !== null && releaseDate > new Date();
-  });
+  setInputs(inputs: VolumeFormInputs): void {
+    this.volume.set(inputs.volume);
+    this.allSeries.set(inputs.allSeries);
+    this.allVolumeTags.set(inputs.allVolumeTags);
+  }
 
   onSeriesSelected(series: SeriesModel | null): void {
     if (series?.highestVolumeNumber && !series?.singleVolume) {

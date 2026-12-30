@@ -63,9 +63,9 @@ export class OrphanedSeriesPage implements OnInit, OnDestroy {
 
   readonly orphanedSeries$ = this.store.select(SeriesStateSelectors.orphanedSeries);
 
-  readonly seriesViewMode = SeriesViewMode.ORPHANED;
-
   readonly loadingSeries = signal(false);
+
+  readonly seriesViewMode = SeriesViewMode.ORPHANED;
 
   constructor() {
     this.title.setTitleByTranslation('titles.series.orphans');

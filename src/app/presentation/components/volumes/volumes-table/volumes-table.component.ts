@@ -92,7 +92,6 @@ export class VolumesTableComponent {
   readonly volumeDeleted = output<VolumeModel>();
   readonly seriesViewDetails = output<SeriesModel>();
 
-  readonly SortableColumn = SortableColumn;
   readonly sortDirections = this.dataService.sortDirections;
   readonly sortingApplied = this.dataService.sortingApplied;
   readonly filteredSeriesNames = this.dataService.filteredSeriesNames;
@@ -111,13 +110,14 @@ export class VolumesTableComponent {
     return 4 + (showsSeriesName ? 1 : 0) + (showsPurchaseDate ? 1 : 0);
   });
 
+  readonly SortableColumn = SortableColumn;
+  readonly VolumeViewMode = VolumeViewMode;
+
   readonly updateSort = this.dataService.updateSort.bind(this.dataService);
   readonly toggleSeriesFilter = this.dataService.toggleSeriesFilter.bind(this.dataService);
   readonly toggleTagFilter = this.dataService.toggleTagFilter.bind(this.dataService);
   readonly resetFilters = this.dataService.resetFilters.bind(this.dataService);
   readonly resetSort = this.dataService.resetSort.bind(this.dataService);
-
-  readonly VolumeViewMode = VolumeViewMode;
 
   constructor() {
     effect(() => {

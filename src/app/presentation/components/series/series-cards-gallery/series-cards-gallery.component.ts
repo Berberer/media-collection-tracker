@@ -36,17 +36,10 @@ export class SeriesCardsGalleryComponent {
   readonly deleteSeries = output<SeriesModel>();
   readonly viewDetails = output<SeriesModel>();
 
-  readonly SeriesMediaType = SeriesMediaTypes.SeriesMediaType;
   readonly selectedMediaType = signal<SeriesMediaTypes.SeriesMediaType | null>(null);
 
   readonly searchFormData = signal<SeriesSearchFormData>(DEFAULT_SERIES_SEARCH_FORM_DATA);
   readonly searchForm = form(this.searchFormData);
-
-  private readonly activeSearchQuery = computed<string | null>(() => {
-    const searchQuery = this.searchFormData().searchText.trim().toLowerCase();
-
-    return searchQuery.length >= MIN_SEARCH_QUERY_LENGTH ? searchQuery : null;
-  });
 
   readonly filteredSeries = computed(() => {
     const mediaTypeFilter = this.selectedMediaType();
@@ -70,6 +63,14 @@ export class SeriesCardsGalleryComponent {
       ? this.noSeriesMessage()
       : this.noSeriesForFilterTypeMessage();
   });
+
+  private readonly activeSearchQuery = computed<string | null>(() => {
+    const searchQuery = this.searchFormData().searchText.trim().toLowerCase();
+
+    return searchQuery.length >= MIN_SEARCH_QUERY_LENGTH ? searchQuery : null;
+  });
+
+  readonly SeriesMediaType = SeriesMediaTypes.SeriesMediaType;
 
   onMediaTypeFilterChange(mediaType: SeriesMediaTypes.SeriesMediaType | null): void {
     this.selectedMediaType.set(mediaType);

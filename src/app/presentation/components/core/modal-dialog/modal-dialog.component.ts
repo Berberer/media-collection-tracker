@@ -27,10 +27,11 @@ export class ModalDialogComponent {
   readonly loading = input.required<boolean>();
   readonly errors = input<readonly unknown[]>([]);
 
+  readonly modalContent = viewChild<ElementRef<HTMLElement>>('modalContentContainer');
+
   readonly closed = output<void>();
   readonly errorDismissed = output<unknown>();
 
-  readonly modalContent = viewChild<ElementRef<HTMLElement>>('modalContentContainer');
   readonly contentWidth = signal('unset');
   readonly contentHeight = signal('unset');
 

@@ -28,9 +28,10 @@ export enum SortDirection {
   ],
 })
 export class SortButtonComponent {
-  readonly SortDirection = SortDirection;
   readonly direction = input<SortDirection>(SortDirection.NONE);
   readonly sortToggled = output<SortDirection>();
+
+  readonly SortDirection = SortDirection;
 
   toggle(): void {
     const current = this.direction();

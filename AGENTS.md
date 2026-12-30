@@ -124,6 +124,37 @@ UI Components → State Actions → NGXS Store → Use-Cases → Repositories �
 - **Readonly**: Use `readonly` for class properties and inputs where possible
 - **Dependency Injection**: Prefer `inject()` over constructor injection
 
+### Class Member Ordering
+
+All classes order their members in a fixed sequence, derived from the series/volumes
+pages (e.g. `incomplete-series.page.ts`, `series-details.page.ts`). This is enforced
+by the local ESLint rule `local-rules/class-member-order`
+(`tools/eslint-local-rules/class-member-order.mjs`), which classifies members by
+their Angular semantics (initializer API, method name, decorators) rather than
+pure syntax:
+
+1. **Private injected dependencies** — `private readonly … = inject(…)`
+2. **Private fields** — lifecycle infrastructure (`ngUnsubscribe`) and mutable state (modal handles)
+3. **Public inputs** — `input()`, `model()`, and template queries (`viewChild`, `contentChild`)
+4. **Public outputs** — `output()`
+5. **Local state signals**
+6. **Derived state computeds**
+7. **Template constants and re-exports** — enum aliases for the template (`readonly SortableColumn = SortableColumn`), view-mode constants, bound service methods
+8. **Constructor**
+9. **Lifecycle hooks** — `ngOnInit`, `ngOnDestroy` (grouped together)
+10. **`setInputs`** — the `ModalForm` inputs override
+11. **Private methods** — action-handler setup, helpers, private static validators
+12. **Public template event handlers** — `on…` methods
+
+Within a group, public members come before private ones. The one exception is when a
+field initializer depends on declaration order (e.g. `toSignal(this.some$)` must follow
+`some$`, and a service's private backing signals precede their public projections).
+
+For non-component classes the same spirit applies with a simpler shape:
+
+- **Services, use-cases, repositories, NGXS states, data-sources**: dependencies → state → public API → private helpers
+- **Models**: fields → constructor → instance methods → static factory methods (private statics last)
+
 ### Angular Signals & Change Detection
 
 - **Heavily Used**: Components use Signals extensively (`input()`, `output()`, `signal()`, `effect()`)

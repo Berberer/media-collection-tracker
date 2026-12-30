@@ -62,22 +62,22 @@ export class MissingVolumesPage implements OnInit, OnDestroy {
   private readonly actions$ = inject(Actions);
   private readonly modals = inject(ModalService);
 
+  private readonly ngUnsubscribe = new Subject<void>();
+
   private volumeHandle: ModalHandle<CreateVolumeModel | UpdateVolumeModel> | null = null;
   private purchaseHandle: ModalHandle<PurchaseMethodResult> | null = null;
   private deleteVolumeHandle: ConfirmationHandle | null = null;
 
-  private readonly ngUnsubscribe = new Subject<void>();
-
   readonly volumeTags$ = this.store.select(TagsStateSelectors.volumeTags);
   readonly missingVolumes$ = this.store.select(VolumesStateSelectors.missingVolumes);
+
+  readonly loadingVolumeTags = signal(false);
+  readonly loadingMissingVolumes = signal(false);
 
   readonly SortableColumn = SortableColumn;
   readonly SortDirection = SortDirection;
 
   readonly volumeViewMode = VolumeViewMode.NOT_PURCHASED;
-
-  readonly loadingVolumeTags = signal(false);
-  readonly loadingMissingVolumes = signal(false);
 
   constructor() {
     this.title.setTitleByTranslation('titles.volumes.missing');

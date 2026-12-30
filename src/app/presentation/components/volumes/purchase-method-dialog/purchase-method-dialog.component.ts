@@ -39,6 +39,11 @@ export class PurchaseMethodDialogComponent extends ModalForm<
     purchaseDate: new Date(),
   });
 
+  readonly purchaseMethodForm = form(this.purchaseMethodFormData, (schemaPath) => {
+    required(schemaPath.purchaseMethod);
+    required(schemaPath.purchaseDate);
+  });
+
   /**
    * Defaults the purchase method to Delivery for volumes with a future
    * release date (a preorder), Direct otherwise. Direct stays selectable
@@ -53,11 +58,6 @@ export class PurchaseMethodDialogComponent extends ModalForm<
       }));
     }
   }
-
-  readonly purchaseMethodForm = form(this.purchaseMethodFormData, (schemaPath) => {
-    required(schemaPath.purchaseMethod);
-    required(schemaPath.purchaseDate);
-  });
 
   onSave(): void {
     if (this.purchaseMethodForm().valid()) {

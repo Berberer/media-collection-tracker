@@ -33,11 +33,11 @@ export class DropdownControlComponent<T> implements FormValueControl<T | undefin
   readonly searchable = input(false);
   readonly itemLabelMapper = input.required<(item: T) => string>();
   readonly itemTracker = input<(item: T) => string | number | undefined>(this.defaultTracker);
+  readonly searchQueryInput = viewChild.required<ElementRef<HTMLInputElement>>('searchInput');
+  readonly searchQuery = model('');
 
   readonly itemSelected = output<T>();
 
-  readonly searchQueryInput = viewChild.required<ElementRef<HTMLInputElement>>('searchInput');
-  readonly searchQuery = model('');
   readonly filteredItems = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
     const items = this.items();
@@ -48,6 +48,28 @@ export class DropdownControlComponent<T> implements FormValueControl<T | undefin
 
     return items.filter((item) => this.itemLabelMapper()(item).toLowerCase().includes(query));
   });
+
+  private isClonable<T>(item: T): item is T & { clone(): T } {
+    return typeof (item as { clone?: () => T }).clone === 'function';
+  }
+
+  private defaultTracker(this: void, item: T): string | number | undefined {
+    if (item === null || item === undefined) {
+      return undefined;
+    } else if (typeof item === 'string' || typeof item === 'number') {
+      return item;
+    } else if (
+      typeof item === 'object' &&
+      'id' in item &&
+      (typeof item.id === 'string' || typeof item.id === 'number')
+    ) {
+      return item.id;
+    } else {
+      throw new Error(
+        `Invalid item type: ${typeof item}. Default tracking function is expecting string, number, or object with 'id' property.`,
+      );
+    }
+  }
 
   onOpenDropdown(): void {
     this.searchQuery.set('');
@@ -72,27 +94,5 @@ export class DropdownControlComponent<T> implements FormValueControl<T | undefin
     this.touched.set(true);
 
     this.itemSelected.emit(item);
-  }
-
-  private isClonable<T>(item: T): item is T & { clone(): T } {
-    return typeof (item as { clone?: () => T }).clone === 'function';
-  }
-
-  private defaultTracker(this: void, item: T): string | number | undefined {
-    if (item === null || item === undefined) {
-      return undefined;
-    } else if (typeof item === 'string' || typeof item === 'number') {
-      return item;
-    } else if (
-      typeof item === 'object' &&
-      'id' in item &&
-      (typeof item.id === 'string' || typeof item.id === 'number')
-    ) {
-      return item.id;
-    } else {
-      throw new Error(
-        `Invalid item type: ${typeof item}. Default tracking function is expecting string, number, or object with 'id' property.`,
-      );
-    }
   }
 }

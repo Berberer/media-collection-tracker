@@ -111,11 +111,11 @@ export class SeriesDetailsPage implements OnInit, OnDestroy {
   readonly seriesTags$ = this.store.select(TagsStateSelectors.seriesTags);
   readonly volumeTags$ = this.store.select(TagsStateSelectors.volumeTags);
 
-  readonly showBackButton = computed(() => this.navHistory.hasPrevious());
-
   readonly loadingSeries = signal(false);
   readonly loadingVolumes = signal(false);
   readonly seriesNotFound = signal(false);
+
+  readonly showBackButton = computed(() => this.navHistory.hasPrevious());
 
   readonly volumeViewMode = VolumeViewMode.SERIES_DETAILS;
   readonly SortableColumn = SortableColumn;

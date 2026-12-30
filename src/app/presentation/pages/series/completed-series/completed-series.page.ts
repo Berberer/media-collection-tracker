@@ -57,9 +57,9 @@ export class CompletedSeriesPage implements OnInit, OnDestroy {
 
   readonly completedSeries$ = this.store.select(SeriesStateSelectors.completedSeries);
 
-  readonly seriesViewMode = SeriesViewMode.COMPLETED;
-
   readonly loadingSeries = signal(false);
+
+  readonly seriesViewMode = SeriesViewMode.COMPLETED;
 
   constructor() {
     this.title.setTitleByTranslation('titles.series.completed');

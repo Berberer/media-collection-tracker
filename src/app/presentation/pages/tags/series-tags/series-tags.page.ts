@@ -54,9 +54,9 @@ export class SeriesTagsPage implements OnInit, OnDestroy {
 
   readonly seriesTags$ = this.store.select(TagsStateSelectors.seriesTags);
 
-  readonly tagType = TagType.SERIES;
-
   readonly loadingSeriesTags = signal(false);
+
+  readonly tagType = TagType.SERIES;
 
   constructor() {
     this.title.setTitleByTranslation('titles.tags.series');

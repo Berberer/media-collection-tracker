@@ -5,9 +5,10 @@ import { OnDestroy, Service, signal } from '@angular/core';
  */
 @Service()
 export class NotificationService implements OnDestroy {
-  private readonly errorsSignal = signal<unknown[]>([]);
   private readonly timers = new Map<unknown, ReturnType<typeof setTimeout>>();
   private readonly maxErrors = 5;
+
+  private readonly errorsSignal = signal<unknown[]>([]);
 
   /**
    * Read-only signal of current errors.

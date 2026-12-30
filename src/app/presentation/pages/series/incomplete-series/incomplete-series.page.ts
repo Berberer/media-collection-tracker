@@ -62,9 +62,9 @@ export class IncompleteSeriesPage implements OnInit, OnDestroy {
 
   readonly incompleteSeries$ = this.store.select(SeriesStateSelectors.incompleteSeries);
 
-  readonly seriesViewMode = SeriesViewMode.INCOMPLETE;
-
   readonly loadingSeries = signal(false);
+
+  readonly seriesViewMode = SeriesViewMode.INCOMPLETE;
 
   constructor() {
     this.title.setTitleByTranslation('titles.series.incomplete');

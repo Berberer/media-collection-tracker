@@ -74,10 +74,10 @@ export class CollectedVolumesPage implements OnInit, OnDestroy {
   private readonly actions$ = inject(Actions);
   private readonly modals = inject(ModalService);
 
+  private readonly ngUnsubscribe = new Subject<void>();
+
   private volumeHandle: ModalHandle<CreateVolumeModel | UpdateVolumeModel> | null = null;
   private deleteVolumeHandle: ConfirmationHandle | null = null;
-
-  private readonly ngUnsubscribe = new Subject<void>();
 
   readonly collectedVolumes$ = this.store.select(VolumesStateSelectors.collectedVolumes);
   readonly collectedVolumes = toSignal(this.collectedVolumes$, {
@@ -89,15 +89,15 @@ export class CollectedVolumesPage implements OnInit, OnDestroy {
 
   readonly volumeTags$ = this.store.select(TagsStateSelectors.volumeTags);
 
-  readonly SortableColumn = SortableColumn;
-  readonly SortDirection = SortDirection;
+  readonly loadingCollectedVolumes = signal(false);
+  readonly loadingVolumeTags = signal(false);
 
   readonly sortedSeries = computed(() => {
     return Array.from(this.collectedVolumes().keys()).sort((a, b) => a.name.localeCompare(b.name));
   });
 
-  readonly loadingCollectedVolumes = signal(false);
-  readonly loadingVolumeTags = signal(false);
+  readonly SortableColumn = SortableColumn;
+  readonly SortDirection = SortDirection;
 
   readonly volumeViewMode = VolumeViewMode.COLLECTED;
 

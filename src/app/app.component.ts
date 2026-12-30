@@ -62,6 +62,11 @@ export class AppComponent implements OnInit, OnDestroy {
     this.setUpCreateVolumeActionHandlers();
   }
 
+  ngOnDestroy(): void {
+    this.ngUnsubscribe.next();
+    this.ngUnsubscribe.complete();
+  }
+
   private setUpCreateSeriesActionHandlers(): void {
     this.actions$
       .pipe(ofActionDispatched(Series.Create), takeUntil(this.ngUnsubscribe))
@@ -94,11 +99,6 @@ export class AppComponent implements OnInit, OnDestroy {
     this.actions$
       .pipe(ofActionErrored(Volumes.Create), takeUntil(this.ngUnsubscribe))
       .subscribe(({ result }) => this.volumeHandle?.fail(result.error));
-  }
-
-  ngOnDestroy(): void {
-    this.ngUnsubscribe.next();
-    this.ngUnsubscribe.complete();
   }
 
   onCreateSeries(): void {

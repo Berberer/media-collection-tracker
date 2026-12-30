@@ -54,9 +54,9 @@ export class VolumeTagsPage implements OnInit, OnDestroy {
 
   readonly volumeTags$ = this.store.select(TagsStateSelectors.volumeTags);
 
-  readonly tagType = TagType.VOLUME;
-
   readonly loadingVolumeTags = signal(false);
+
+  readonly tagType = TagType.VOLUME;
 
   constructor() {
     this.title.setTitleByTranslation('titles.tags.volume');

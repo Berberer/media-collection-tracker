@@ -8,6 +8,7 @@ import rxjs from 'eslint-plugin-rxjs-x';
 import rxjsAngular from 'eslint-plugin-rxjs-angular-x';
 import eslintConfigPrettier from 'eslint-config-prettier';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
+import localRules from './tools/eslint-local-rules/index.mjs';
 
 const codeStyle = {
   quotes: [2, 'single', { avoidEscape: true }],
@@ -55,8 +56,10 @@ export default defineConfig(
       'eslint-plugin-rxjs-angular-x': rxjsAngular,
       'eslint-plugin-rxjs-x': rxjs,
       'simple-import-sort': simpleImportSort,
+      'local-rules': localRules,
     },
     rules: {
+      'local-rules/class-member-order': 'error',
       '@angular-eslint/directive-selector': [
         'error',
         {
